@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Day Crew</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14171a"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;700&display=swap">
+<style>
+/* Layout: one phone column; role switch on top, big thumb tabs at bottom */
+:root{--bg:#e7e8e4;--card:#fff;--fg:#14171a;--mute:#4a5158;--line:#14171a;--hi:#ffc400;--hiink:#14171a;--ok:#0b6b35;--okbg:#d9f2e2;
+--disp:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101214;--card:#1b1f23;--fg:#f4f5f2;--mute:#b9c0c6;--line:#7d868e;--ok:#7ee2a5;--okbg:#10341f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101214;--card:#1b1f23;--fg:#f4f5f2;--mute:#b9c0c6;--line:#7d868e;--ok:#7ee2a5;--okbg:#10341f;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:500 17px/1.4 var(--body)}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px calc(100px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:var(--disp);font-weight:800;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:28px;text-transform:uppercase;letter-spacing:.02em}
+h2{font-size:26px;margin:18px 0 10px}h3{font-size:22px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:50px;border:2px solid var(--line);border-radius:6px;background:var(--card);font-weight:700;padding:8px 14px}
+button.go{background:var(--hi);color:var(--hiink);border-color:#14171a}
+button.wide{width:100%;margin-top:10px}
+:focus-visible{outline:3px solid #2b7fff;outline-offset:2px}
+input,select,textarea{width:100%;min-height:48px;padding:10px;border:2px solid var(--line);border-radius:6px;background:var(--card);min-width:0}
+input[type=checkbox]{width:24px;min-height:24px;flex:none;accent-color:#e0a800}
+label{display:block;font-weight:700;margin:12px 0 4px}
+label.chk{display:flex;gap:10px;align-items:center;min-height:40px;margin:2px 0;font-weight:500}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin:10px 0;border:3px solid #14171a;border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--hi);color:var(--hiink)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two>*{min-width:0}
+.tag{display:inline-block;background:var(--fg);color:var(--bg);font:600 15px var(--disp);letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:3px}
+.st{display:inline-block;font:800 15px var(--disp);text-transform:uppercase;padding:1px 8px;border:2px solid currentColor;border-radius:3px}
+.ok{color:var(--ok)}
+.pay{font:800 30px var(--disp);margin-top:6px}
+.mute{color:var(--mute)}
+.addr{background:var(--okbg);color:var(--ok);border:2px solid var(--ok);border-radius:6px;padding:10px;margin-top:10px;font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:3px solid #14171a;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:6px;z-index:5}
+nav button{flex:1;padding:4px;font:800 18px var(--disp);text-transform:uppercase}
+nav button[aria-current=page]{background:var(--hi);color:var(--hiink)}
+.msg{max-width:85%;padding:10px 12px;border-radius:10px;margin:6px 0;border:2px solid var(--line);background:var(--card);width:fit-content;overflow-wrap:anywhere}
+.msg.me{margin-left:auto;background:var(--hi);color:var(--hiink);border-color:#14171a}
+.msg.sys{margin-inline:auto;background:var(--okbg);color:var(--ok);border-color:var(--ok);text-align:center}
+.send{display:flex;gap:8px;margin-top:10px}.send input{flex:1}
+.stars{display:flex;gap:4px}.stars button{flex:1;font-size:26px;padding:0}.stars button.on{background:var(--hi);color:var(--hiink)}
+.pre{white-space:pre-wrap}
+summary{cursor:pointer;font-weight:700;min-height:36px}
+.err{color:var(--fg);background:var(--hi);color:var(--hiink);padding:8px;border-radius:6px;font-weight:700;margin-top:8px}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<div class="wrap"><h1>Day Crew</h1>
+<div class="seg" id="lng"><button data-a="lang" data-v="en" lang="en">English</button><button data-a="lang" data-v="es" lang="es">Español</button></div>
+<main id="main"></main></div><nav id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const ES={"Contractor": "Contratista", "Day Laborer": "Jornalero", "Signed in as": "Sesión de", "Open jobs": "Trabajos disponibles", "Town": "Pueblo", "All towns": "Todos los pueblos", "Category": "Categoría", "All trades": "Todos los oficios", "Available date": "Fecha disponible", "Clear filters": "Borrar filtros", "Open chat": "Abrir chat", "Select / Request Job": "Solicitar trabajo", "No open jobs match. Clear the filters to see everything.": "No hay trabajos que coincidan. Borre los filtros para ver todo.", "My jobs": "Mis trabajos", "No requests yet.": "Todavía no hay solicitudes.", "Chat with": "Chat con", "(approved)": "(aprobado)", "No jobs posted yet. Tap Post to add one.": "Aún no ha publicado trabajos. Toque Publicar para agregar uno.", "Post a job": "Publicar un trabajo", "Job title": "Título del trabajo", "Deck tear-out helper": "Ayudante para quitar terraza", "Job category": "Categoría del trabajo", "Town name (public)": "Pueblo (público)", "Street address (hidden until you approve)": "Dirección (oculta hasta que apruebe)", "First day": "Primer día", "Last day (optional, for multi-day)": "Último día (opcional)", "Start": "Entrada", "End": "Salida", "Pay rate": "Pago", "$200/day or $25/hr": "$200/día o $25/hora", "Payment method": "Forma de pago", "Job description and gear needed": "Descripción y equipo necesario", "Tearing off shingles, bring work gloves and boots": "Quitar tejas, traiga guantes y botas", "Post job": "Publicar", "Messages": "Mensajes", "No chats yet.": "Todavía no hay chats.", "Request a job to start one.": "Solicite un trabajo para empezar uno.", "They appear when a worker requests your job.": "Aparecen cuando un trabajador solicita su trabajo.", "You rated this job": "Usted calificó este trabajo", "Leave a Rating": "Dejar calificación", "Rate": "Calificar a", "Stars": "Estrellas", "stars": "estrellas", "Short review": "Comentario corto", "Submit rating": "Enviar calificación", "← Back": "← Atrás", "Pinned worker profile": "Perfil del trabajador", "No skills checked": "Sin habilidades marcadas", "Resume": "Currículum", "No resume yet": "Sin currículum todavía", "Job site:": "Lugar de trabajo:", "Only you see this until you approve.": "Solo usted ve esto hasta que apruebe.", "Street address is revealed once you are approved.": "La dirección se muestra cuando lo aprueben.", "Approve Worker for Job": "Aprobar trabajador", "Mark Job Completed": "Marcar como terminado", "Message": "Mensaje", "Type a message": "Escriba un mensaje", "Send": "Enviar", "Simulate replies from the other side": "Simular respuestas del otro lado", "Reviews": "Reseñas", "No written reviews yet.": "Todavía no hay reseñas.", "Tap again to erase your changes": "Toque otra vez para borrar sus cambios", "Reset sample data": "Restablecer datos de ejemplo", "Contractor profile": "Perfil del contratista", "jobs completed": "trabajos terminados", "Business name": "Nombre del negocio", "Primary trade": "Oficio principal", "Worker profile": "Perfil del trabajador", "Name": "Nombre", "Skills": "Habilidades", "Resume and work experience": "Currículum y experiencia", "Or upload a text file (.txt or .md)": "O suba un archivo de texto (.txt o .md)", "Changes save as you go.": "Los cambios se guardan solos.", "My Jobs": "Mis trabajos", "Post": "Publicar", "Chats": "Chats", "Profile": "Perfil", "Job Board": "Trabajos", "No ratings yet": "Sin calificaciones", "Open": "Disponible", "Filled / Approved": "Ocupado / Aprobado", "Completed": "Terminado", "Job details and gear": "Detalles y equipo", "to": "a", "Tap a star to choose 1 to 5.": "Toque una estrella para elegir de 1 a 5.", "Use a .txt or .md file under 50 KB, or paste the text above.": "Use un archivo .txt o .md de menos de 50 KB, o pegue el texto arriba.", "Fill in every field. Only the last day is optional.": "Llene todos los campos. Solo el último día es opcional.", "The first day cannot be in the past.": "El primer día no puede ser en el pasado.", "The last day is before the first day.": "El último día es antes del primero.", "End time must be after start time.": "La salida debe ser después de la entrada.", "Short-term jobs can run up to 14 days.": "Los trabajos cortos pueden durar hasta 14 días.", "Roofing & Siding": "Techos y revestimiento", "Framing & Carpentry": "Estructura y carpintería", "Demolition & Site Cleanup": "Demolición y limpieza", "Landscaping & Fencing": "Jardinería y cercas", "General Heavy Lifting": "Carga pesada en general", "Painting & Drywall Prep": "Pintura y preparación de drywall", "Owns basic hand tools": "Tiene herramientas básicas", "Valid driver's license": "Licencia de conducir vigente", "Comfortable on ladders": "Cómodo en escaleras", "Heavy lifting": "Levanta cosas pesadas", "Own transportation": "Transporte propio", "Has own work boots and gloves": "Tiene botas y guantes", "Cash at end of day": "Efectivo al final del día", "Check": "Cheque", "Direct deposit": "Depósito directo", "This job has been filled by another worker.": "Este trabajo ya fue ocupado por otro trabajador.", "Job marked completed. Both sides can now leave a rating.": "Trabajo terminado. Ambos pueden dejar una calificación.", "Email": "Correo electrónico", "Password (8 or more characters)": "Contraseña (8 o más caracteres)", "Sign in": "Entrar", "Create account": "Crear cuenta", "I want to": "Quiero", "Hire help": "Contratar ayuda", "Find work": "Buscar trabajo", "Name or business name": "Nombre o nombre del negocio", "I am 18 or older, and I understand Day Crew does not screen or vet users.": "Tengo 18 años o más y entiendo que Day Crew no investiga ni verifica a los usuarios.", "Check the 18 or older box to continue.": "Marque la casilla de 18 años o más para continuar.", "Sign out": "Cerrar sesión", "Save": "Guardar", "Saved": "Guardado", "Cancel this job": "Cancelar este trabajo", "Tap again to cancel": "Toque otra vez para cancelar", "Report a problem": "Reportar un problema", "What happened?": "¿Qué pasó?", "Send report": "Enviar reporte", "Report sent": "Reporte enviado", "Something went wrong. Check your connection and try again.": "Algo salió mal. Revise su conexión e intente otra vez.", "Loading": "Cargando", "Refresh": "Actualizar", "Setup is not finished. Add your two values to config.js.": "Falta configurar. Agregue sus dos datos en config.js.", "Your account is paused. Contact the app owner.": "Su cuenta está suspendida. Comuníquese con el dueño de la aplicación.", "No open jobs match.": "No hay trabajos que coincidan.", "requested this job.": "solicitó este trabajo.", "Approved. The job site address is now shown above.": "Aprobado. La dirección del trabajo ya se muestra arriba.", "I agree to the": "Acepto los", "Terms and Privacy": "Términos y Privacidad", "Check the terms box to continue.": "Marque la casilla de los términos para continuar.", "Block this person": "Bloquear a esta persona", "Tap again to block": "Toque otra vez para bloquear", "Blocked people": "Personas bloqueadas", "Unblock": "Desbloquear", "Delete my account": "Eliminar mi cuenta", "Tap again to delete everything": "Toque otra vez para borrar todo"};
+const CATS=['Roofing & Siding','Framing & Carpentry','Demolition & Site Cleanup','Landscaping & Fencing','General Heavy Lifting','Painting & Drywall Prep'];
+const SKILLS=['Owns basic hand tools',"Valid driver's license",'Comfortable on ladders','Heavy lifting','Own transportation','Has own work boots and gloves'];
+let lang='en';try{lang=localStorage.getItem('daycrew-lang')||((navigator.language||'').startsWith('es')?'es':'en')}catch(e){}
+const L=s=>lang==='es'&&Object.hasOwn(ES,s)?ES[s]:s;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const nice=s=>new Date(s+'T12:00').toLocaleDateString(lang==='es'?'es-US':'en-US',{weekday:'short',month:'short',day:'numeric'});
+const t12=s=>{const[h,m]=s.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' AM':' PM')};
+const when=j=>nice(j.first_day)+(j.last_day!==j.first_day?' – '+nice(j.last_day):'')+' · '+t12(j.start_time)+' '+L('to')+' '+t12(j.end_time);
+const opts=(a,sel,all)=>(all?`<option value="">${L(all)}</option>`:'')+a.map(v=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(L(v))}</option>`).join('');
+const cfg=window.DAYCREW||{};
+const ready=window.supabase&&/^https:\/\//.test(cfg.url||'')&&!String(cfg.key).startsWith('PASTE');
+const sb=ready?window.supabase.createClient(cfg.url,cfg.key):null;
+let user=null,me=null,D={jobs:[],threads:[],profiles:{},stats:{},addr:{},msgs:[],reviews:[],blocks:[]},tab='home',open=null,filt={town:'',cat:'',date:''},mode='in',err='',stars=0,armed='',channel=null,busy=false;
+async function q(p){const{data,error}=await p;if(error)throw error;return data}
+const fail=e=>{console.error(e);err=(e&&e.message&&/Invalid login|already registered|Password|email/i.test(e.message))?e.message:'Something went wrong. Check your connection and try again.';render()};
+
+async function load(){
+ if(!user)return render();
+ me=await q(sb.from('profiles').select('*').eq('id',user.id).maybeSingle());
+ if(!me){const m=user.user_metadata||{};await q(sb.from('profiles').insert({id:user.id,role:m.role==='c'?'c':'w',name:m.name||'New user'}));me=await q(sb.from('profiles').select('*').eq('id',user.id).single())}
+ const [jobs,threads,addr,reviews,blocks]=await Promise.all([
+  q(sb.from('jobs').select('*').order('created_at',{ascending:false}).limit(200)),
+  q(sb.from('threads').select('*').order('created_at',{ascending:false})),
+  q(sb.from('job_addresses').select('*')),
+  q(sb.from('reviews').select('*').eq('to_id',user.id).order('created_at',{ascending:false})),
+  q(sb.from('blocks').select('*'))]);
+ const ids=[...new Set([user.id,...jobs.map(j=>j.contractor_id),...threads.map(t=>t.worker_id),...blocks.map(b=>b.blocked_id)])];
+ const [profs,stats]=await Promise.all([q(sb.from('profiles').select('*').in('id',ids)),q(sb.rpc('stats',{ids}))]);
+ D={jobs,threads,reviews,blocks,msgs:D.msgs,profiles:Object.fromEntries(profs.map(p=>[p.id,p])),stats:Object.fromEntries(stats.map(s=>[s.id,s])),addr:Object.fromEntries(addr.map(a=>[a.job_id,a.addr]))};
+ if(open)await loadThread(false);
+ render();
+}
+async function loadThread(draw=true){
+ const id=open;if(!id)return;
+ const t=D.threads.find(x=>x.id===id);
+ const [msgs,mine]=await Promise.all([q(sb.from('messages').select('*').eq('thread_id',id).order('id')),
+  t?q(sb.from('reviews').select('*').eq('job_id',t.job_id).eq('from_id',user.id).maybeSingle()):null]);
+ if(open!==id)return;
+ const changed=msgs.length!==D.msgs.length||msgs.at(-1)?.thread_id!==D.msgs.at(-1)?.thread_id;
+ D.msgs=msgs;D.mine=mine;
+ if(draw)render();
+ return changed;
+}
+async function openThread(id){open=id;tab='msg';D.msgs=[];D.mine=null;stars=0;render();await loadThread();scrollTo(0,document.body.scrollHeight)}
+const hidden=id=>D.blocks.some(b=>b.blocked_id===id);
+const job=id=>D.jobs.find(j=>j.id===id),prof=id=>D.profiles[id]||{name:'—',skills:[],resume:''};
+const rating=id=>{const s=D.stats[id];return s&&+s.n?'★ '+(+s.avg).toFixed(1)+' ('+s.n+')':L('No ratings yet')};
+const stName={open:'Open',filled:'Filled / Approved',done:'Completed'};
+const status=j=>`<span class="st ${j.status==='open'?'':'ok'}">${L(stName[j.status])}</span>`;
+const card=(j,inner)=>`<article class="card"><div class="row"><span class="tag">${esc(L(j.cat))}</span>${status(j)}</div><h3 style="margin-top:8px">${esc(j.title)}</h3><div class="pay">${esc(j.pay)}</div><div class="mute">${esc(L(j.method))}</div><div><b>${esc(j.town)}</b> · ${esc(when(j))}</div><div class="mute">${esc(prof(j.contractor_id).name)} · ${rating(j.contractor_id)}</div><details><summary>${L('Job details and gear')}</summary><div class="pre">${esc(j.descr)}</div></details>${inner}</article>`;
+
+function auth(){const up=mode==='up';return `<div class="seg"><button data-a="mode" data-v="in" aria-pressed="${!up}">${L('Sign in')}</button><button data-a="mode" data-v="up" aria-pressed="${up}">${L('Create account')}</button></div>
+<form id="auth" class="card">${up?`<label for="r">${L('I want to')}</label><select id="r" name="role"><option value="w">${L('Find work')}</option><option value="c">${L('Hire help')}</option></select><label for="n">${L('Name or business name')}</label><input id="n" name="name" required maxlength="80">`:''}
+<label for="e">${L('Email')}</label><input id="e" name="email" type="email" required autocomplete="email"><label for="p">${L('Password (8 or more characters)')}</label><input id="p" name="password" type="password" minlength="8" required autocomplete="${up?'new-password':'current-password'}">
+${up?`<label class="chk"><input type="checkbox" name="adult">${L('I am 18 or older, and I understand Day Crew does not screen or vet users.')}</label><label class="chk"><input type="checkbox" name="terms">${L('I agree to the')} <a href="privacy.html" target="_blank">${L('Terms and Privacy')}</a></label>`:''}<button class="go wide">${L(up?'Create account':'Sign in')}</button></form>`}
+function board(){
+ const all=D.jobs.filter(j=>j.status==='open'&&j.last_day>=today()&&!hidden(j.contractor_id));
+ const towns=[...new Set(all.map(j=>j.town))].sort();
+ const list=all.filter(j=>(!filt.town||j.town===filt.town)&&(!filt.cat||j.cat===filt.cat)&&(!filt.date||(j.first_day<=filt.date&&filt.date<=j.last_day)));
+ return `<h2>${L('Open jobs')} (${list.length})</h2><div class="card"><div class="two"><select data-f="town" aria-label="${L('Town')}">${opts(towns,filt.town,'All towns')}</select><select data-f="cat" aria-label="${L('Category')}">${opts(CATS,filt.cat,'All trades')}</select></div><label for="fd">${L('Available date')}</label><input id="fd" type="date" data-f="date" value="${filt.date}"><button class="wide" data-a="clear">${L('Clear filters')}</button></div>`+
+ (list.map(j=>card(j,`<button class="go wide" data-a="request" data-v="${j.id}">${L(D.threads.some(t=>t.job_id===j.id)?'Open chat':'Select / Request Job')}</button>${report(j.contractor_id,j.id)}`)).join('')||`<p>${L('No open jobs match.')}</p>`)}
+function myJobs(){const list=D.jobs.filter(j=>j.contractor_id===user.id);
+ return `<h2>${L('My jobs')}</h2>`+(list.map(j=>{const ts=D.threads.filter(t=>t.job_id===j.id&&!hidden(t.worker_id));return card(j,(ts.map(t=>`<button class="wide ${j.status==='open'?'go':''}" data-a="thread" data-v="${t.id}">${L('Chat with')} ${esc(prof(t.worker_id).name)}${j.worker_id===t.worker_id?' '+L('(approved)'):''}</button>`).join('')||`<p class="mute">${L('No requests yet.')}</p>`)+(j.status==='open'?`<button class="wide" data-a="cancel" data-v="${j.id}">${L(armed===j.id?'Tap again to cancel':'Cancel this job')}</button>`:''))}).join('')||`<p>${L('No jobs posted yet. Tap Post to add one.')}</p>`)}
+const field=(n,l,type='text',extra='')=>`<label for="f_${n}">${L(l)}</label><input id="f_${n}" name="${n}" type="${type}" ${extra}>`;
+function post(){return `<h2>${L('Post a job')}</h2><form id="post" class="card">${field('title','Job title','text','required maxlength="100"')}<label for="f_cat">${L('Job category')}</label><select id="f_cat" name="cat">${opts(CATS)}</select>${field('town','Town name (public)','text','required maxlength="60"')}${field('addr','Street address (hidden until you approve)','text','required maxlength="200"')}${field('first_day','First day','date',`required min="${today()}"`)}${field('last_day','Last day (optional, for multi-day)','date',`min="${today()}"`)}<div class="two"><div>${field('start_time','Start','time','required value="07:00"')}</div><div>${field('end_time','End','time','required value="16:00"')}</div></div>${field('pay','Pay rate','text','required maxlength="60"')}<label for="f_m">${L('Payment method')}</label><select id="f_m" name="method">${opts(['Cash at end of day','Venmo / Zelle','Check','Direct deposit'])}</select><label for="f_d">${L('Job description and gear needed')}</label><textarea id="f_d" name="descr" rows="4" required maxlength="2000"></textarea><button class="go wide">${L('Post job')}</button></form>`}
+function inbox(){return `<h2>${L('Messages')}</h2>`+(D.threads.map(t=>{const j=job(t.job_id);if(!j||hidden(me.role==='c'?t.worker_id:j.contractor_id))return '';return `<button class="card" style="width:100%;text-align:left" data-a="thread" data-v="${t.id}"><h3>${esc(prof(me.role==='c'?t.worker_id:j.contractor_id).name)}</h3><div>${esc(j.title)} ${status(j)}</div></button>`}).join('')||`<p>${L('No chats yet.')}</p>`)}
+const sysText=m=>{const t=D.threads.find(x=>x.id===m.thread_id);return m.kind==='requested'?prof(t?.worker_id).name+' '+L('requested this job.'):L({approved:'Approved. The job site address is now shown above.',filled:'This job has been filled by another worker.',completed:'Job marked completed. Both sides can now leave a rating.'}[m.kind])};
+const report=(id,key='t')=>`<details data-keep="rep${key}"><summary>${L('Report a problem')}</summary><form id="report${key}" class="rep" data-v="${id}"><label for="rt${key}">${L('What happened?')}</label><textarea id="rt${key}" name="body" required maxlength="1000"></textarea><button class="wide">${L('Send report')}</button></form><button class="wide" data-a="block" data-v="${id}">${L(armed==='b'+id?'Tap again to block':'Block this person')}</button></details>`;
+function thread(){
+ const t=D.threads.find(x=>x.id===open),j=t&&job(t.job_id);if(!j)return inbox();
+ const w=prof(t.worker_id),c=me.role==='c',other=c?t.worker_id:j.contractor_id,ok=j.worker_id===t.worker_id;
+ return `<button class="wide" data-a="back">${L('← Back')}</button><h2>${esc(prof(other).name)}</h2>
+<div class="card" style="border-width:3px"><span class="tag">${L('Pinned worker profile')}</span><h3 style="margin-top:8px">${esc(w.name)} · ${rating(t.worker_id)}</h3><div>${(w.skills||[]).map(s=>'✔ '+esc(L(s))).join('<br>')||L('No skills checked')}</div><details data-keep="res"><summary>${L('Resume')}</summary><div class="pre">${esc(w.resume)||L('No resume yet')}</div></details></div>
+<div class="card"><div class="row"><b>${esc(j.title)}</b>${status(j)}</div><div>${esc(when(j))} · ${esc(j.pay)}, ${esc(L(j.method))}</div>${D.addr[j.id]&&(c||ok)?`<div class="addr">${L('Job site:')} ${esc(D.addr[j.id])}${ok?'':'<br>'+L('Only you see this until you approve.')}</div>`:`<div class="mute">${L('Street address is revealed once you are approved.')}</div>`}
+${c&&j.status==='open'?`<button class="go wide" data-a="approve" data-v="${t.id}">${L('Approve Worker for Job')}</button>`:''}${c&&j.status==='filled'&&ok?`<button class="go wide" data-a="complete" data-v="${t.id}">${L('Mark Job Completed')}</button>`:''}</div>
+${j.status==='done'&&ok?(D.mine?`<div class="card">${L('You rated this job')} ${'★'.repeat(D.mine.stars)}</div>`:`<form id="rate" class="card"><h3>${L('Leave a Rating')}</h3><div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-a="star" data-v="${n}" aria-label="${n}" aria-pressed="${stars===n}" class="${n<=stars?'on':''}">★</button>`).join('')}</div><label for="rv">${L('Short review')}</label><textarea id="rv" name="body" maxlength="500"></textarea><button class="go wide">${L('Submit rating')}</button></form>`):''}
+${D.msgs.map(m=>`<div class="msg ${m.kind!=='msg'?'sys':m.sender_id===user.id?'me':''}">${esc(m.kind==='msg'?m.body:sysText(m))}</div>`).join('')}
+<form id="send" class="send"><input id="box" name="body" aria-label="${L('Message')}" placeholder="${L('Type a message')}" maxlength="2000" autocomplete="off"><button class="go">${L('Send')}</button></form>${report(other)}`}
+function profile(){return `<h2>${L(me.role==='c'?'Contractor profile':'Worker profile')}</h2><form id="prof" class="card"><div class="pay">${rating(user.id)}</div><div>${D.stats[user.id]?.done||0} ${L('jobs completed')}</div><label for="nm">${L('Name or business name')}</label><input id="nm" name="name" required maxlength="80" value="${esc(me.name)}">${me.role==='c'?`<label for="tr">${L('Primary trade')}</label><select id="tr" name="trade">${opts(CATS,me.trade)}</select>`:`<label>${L('Skills')}</label>${SKILLS.map(s=>`<label class="chk"><input type="checkbox" name="skill" value="${esc(s)}"${me.skills.includes(s)?' checked':''}>${esc(L(s))}</label>`).join('')}<label for="rs">${L('Resume and work experience')}</label><textarea id="rs" name="resume" rows="7" maxlength="5000">${esc(me.resume)}</textarea>`}<button class="go wide">${L('Save')}</button></form>
+<h2>${L('Reviews')}</h2>${D.reviews.map(r=>`<div class="card">${'★'.repeat(r.stars)}<div>${esc(r.body)}</div></div>`).join('')||`<p class="mute">${L('No written reviews yet.')}</p>`}${D.blocks.length?`<h2>${L('Blocked people')}</h2>`+D.blocks.map(b=>`<button class="wide" data-a="unblock" data-v="${b.blocked_id}">${L('Unblock')} ${esc(prof(b.blocked_id).name)}</button>`).join(''):''}<p><a href="privacy.html" target="_blank">${L('Terms and Privacy')}</a></p><button class="wide" data-a="out">${L('Sign out')}</button><button class="wide" data-a="erase">${L(armed==='erase'?'Tap again to delete everything':'Delete my account')}</button>`}
+
+function render(){
+ // keep typed text and opened sections across redraws
+ const kept=[...document.querySelectorAll('#main form [name]')].map(x=>[x.form.id,x.name,x.value,x.type==='checkbox'?x.checked:null,x===document.activeElement]);
+ const openSec=[...document.querySelectorAll('details[data-keep][open]')].map(d=>d.dataset.keep);
+ const view=tab+open+mode+(user?.id||'');
+ document.documentElement.lang=lang;
+ document.querySelectorAll('#lng button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===lang));
+ const tabs=!me?[]:me.role==='c'?[['home','My Jobs'],['post','Post'],['msg','Chats'],['me','Profile']]:[['home','Job Board'],['msg','Chats'],['me','Profile']];
+ $('#nav').hidden=!tabs.length;
+ $('#nav').innerHTML=tabs.map(([k,l])=>`<button data-a="tab" data-v="${k}"${k===tab?' aria-current="page"':''}>${L(l)}</button>`).join('');
+ let html=!ready?`<div class="err">${L('Setup is not finished. Add your two values to config.js.')}</div>`:!user?auth():!me?`<p>${L('Loading')}…</p>`:
+  (me.blocked?`<div class="err">${L('Your account is paused. Contact the app owner.')}</div>`:'')+(tab==='msg'?(open?thread():inbox()):tab==='me'?profile():tab==='post'?post():(me.role==='c'?myJobs():board())+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`);
+ $('#main').innerHTML=(err?`<div class="err" role="alert">${esc(L(err))}</div>`:'')+html;
+ openSec.forEach(k=>$(`details[data-keep="${k}"]`)?.setAttribute('open',''));
+ if(render.view===view)kept.forEach(([f,n,v,c,focus])=>{const els=[...document.querySelectorAll(`#${f} [name="${n}"]`)],x=c===null?els[0]:els.find(e=>e.value===v);if(!x)return;if(c===null)x.value=v;else x.checked=c;if(focus)x.focus()});
+ render.view=view;
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b||busy)return;const a=b.dataset.a,v=b.dataset.v;
+ if(!['cancel','block','erase'].includes(a))armed='';if(a!=='lang')err='';
+ try{
+  if(a==='lang'){lang=v;try{localStorage.setItem('daycrew-lang',v)}catch(x){}render()}
+  else if(a==='mode'){mode=v;render()}
+  else if(a==='tab'){tab=v;open=null;render();scrollTo(0,0);await load()}
+  else if(a==='back'){open=null;render()}
+  else if(a==='clear'){filt={town:'',cat:'',date:''};render()}
+  else if(a==='star'){stars=+v;render()}
+  else if(a==='thread')await openThread(v);
+  else if(a==='refresh')await load();
+  else if(a==='block'){if(armed!=='b'+v){armed='b'+v;return render()}armed='';busy=true;await q(sb.from('blocks').insert({blocked_id:v}));open=null;await load()}
+  else if(a==='unblock'){busy=true;await q(sb.from('blocks').delete().eq('blocked_id',v));await load()}
+  else if(a==='erase'){if(armed!=='erase'){armed='erase';return render()}armed='';busy=true;await q(sb.rpc('delete_me'));await sb.auth.signOut({scope:'local'})}
+  else if(a==='out'){await sb.auth.signOut()}
+  else if(a==='request'){busy=true;const t=await q(sb.rpc('request_job',{j:v}));await load();await openThread(t)}
+  else if(a==='approve'||a==='complete'){busy=true;await q(sb.rpc(a==='approve'?'approve_worker':'complete_job',{t:v}));await load()}
+  else if(a==='cancel'){if(armed!==v){armed=v;return render()}armed='';busy=true;await q(sb.from('jobs').delete().eq('id',v));await load()}
+ }catch(x){fail(x)}finally{busy=false}
+});
+document.addEventListener('change',e=>{const f=e.target.dataset.f;if(f){filt[f]=e.target.value;render()}});
+document.addEventListener('submit',async e=>{
+ e.preventDefault();if(busy)return;const form=e.target,f=Object.fromEntries(new FormData(form));err='';busy=true;
+ try{
+  if(form.id==='auth'){
+   if(mode==='up'){if(!f.adult){err='Check the 18 or older box to continue.';return render()}
+    if(!f.terms){err='Check the terms box to continue.';return render()}
+    await q(sb.auth.signUp({email:f.email,password:f.password,options:{data:{role:f.role,name:f.name.trim()}}}))}
+   else await q(sb.auth.signInWithPassword({email:f.email,password:f.password}))}
+  else if(form.id==='post'){const last=f.last_day||f.first_day;
+   if(f.end_time<=f.start_time){err='End time must be after start time.';return render()}
+   if(last<f.first_day){err='The last day is before the first day.';return render()}
+   if((new Date(last)-new Date(f.first_day))/864e5>=14){err='Short-term jobs can run up to 14 days.';return render()}
+   await q(sb.rpc('post_job',{...f,last_day:last}));form.reset();tab='home';await load();scrollTo(0,0)}
+  else if(form.id==='send'){const body=f.body.trim();if(!body)return;await q(sb.from('messages').insert({thread_id:open,sender_id:user.id,body}));$('#box').value='';await loadThread();scrollTo(0,document.body.scrollHeight)}
+  else if(form.id==='rate'){if(!stars){err='Tap a star to choose 1 to 5.';return render()}
+   const t=D.threads.find(x=>x.id===open),j=job(t.job_id);
+   await q(sb.from('reviews').insert({job_id:j.id,from_id:user.id,to_id:me.role==='c'?t.worker_id:j.contractor_id,stars,body:(f.body||'').trim()}));await load()}
+  else if(form.id==='prof'){const up={name:f.name.trim()};if(me.role==='c')up.trade=f.trade;else{up.resume=f.resume;up.skills=new FormData(form).getAll('skill')}
+   await q(sb.from('profiles').update(up).eq('id',user.id));await load();const x=$('#prof button');if(x)x.textContent=L('Saved')}
+  else if(form.classList.contains('rep')){await q(sb.from('reports').insert({about_id:form.dataset.v,body:f.body.trim()}));form.querySelector('textarea').value='';form.querySelector('button').textContent=L('Report sent')}
+ }catch(x){fail(x)}finally{busy=false}
+});
+if(ready){
+ sb.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if(u?.id===user?.id&&ev!=='INITIAL_SESSION')return;user=u;me=null;open=null;tab='home';err='';
+  if(channel){sb.removeChannel(channel);channel=null}
+  setTimeout(()=>{if(user)channel=sb.channel('msgs').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},()=>load().catch(console.error)).subscribe();load().catch(fail)},0)});
+ // backup in case the live connection drops
+ setInterval(()=>{if(open&&!busy&&document.visibilityState==='visible')loadThread(false).then(c=>{if(c)load()}).catch(()=>{})},8000);
+}
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
