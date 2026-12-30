@@ -67,6 +67,7 @@ Object.assign(ES,{"Forgot password?":"¿Olvidó su contraseña?","Back to sign i
 Object.assign(ES,{"Still coming?":"¿Todavía viene?","Yes, I'll be there":"Sí, ahí estaré","Can't make it":"No puedo ir","You said you will be there.":"Usted confirmó que va.","confirmed they are coming.":"confirmó que viene.","Who is coming":"Quién viene","Coming":"Viene","No answer yet":"Sin respuesta todavía","Dropped out":"Canceló"});
 Object.assign(ES,{"Notifications":"Notificaciones","Get a buzz on this phone for new jobs, messages and approvals.":"Reciba avisos en este teléfono de trabajos nuevos, mensajes y aprobaciones.","Get a buzz on this phone when workers request, message or back out.":"Reciba avisos en este teléfono cuando un trabajador solicite, escriba o se retire.","Turn on notifications":"Activar notificaciones","Turn off notifications":"Desactivar notificaciones","Not now":"Ahora no","Notifications are on for this phone.":"Las notificaciones están activadas en este teléfono.","Send a test":"Enviar una prueba","Test sent":"Prueba enviada","Tell me about new jobs":"Avisarme de trabajos nuevos","Notifications are blocked. Turn them on for Day Crew in your phone settings.":"Las notificaciones están bloqueadas. Actívelas para Day Crew en los ajustes del teléfono.","Notifications are not ready yet. Try again in a minute.":"Las notificaciones aún no están listas. Intente otra vez en un minuto.","On iPhone, first add Day Crew to your Home Screen: tap Share, then Add to Home Screen.":"En iPhone, primero agregue Day Crew a la pantalla de inicio: toque Compartir y luego Agregar a inicio.","This browser cannot show notifications.":"Este navegador no puede mostrar notificaciones."});
 Object.assign(ES,{"Your past crew":"Su gente de antes","jobs together":"trabajos juntos","job together":"trabajo juntos","Invite everyone to":"Invitar a todos a","Rehire this crew":"Volver a contratar a esta gente","Pick the new dates and check the details. We will invite the people you leave checked.":"Elija las fechas nuevas y revise los detalles. Invitaremos a las personas que deje marcadas.","Invite these workers":"Invitar a estos trabajadores","Post job and invite crew":"Publicar e invitar","Some workers could not be invited.":"No se pudo invitar a algunos trabajadores."});
+Object.assign(ES,{"Jobs near me":"Trabajos cerca de mí","Set your ZIP code to see the closest jobs first. Only you can see it.":"Ponga su código postal para ver primero los trabajos más cercanos. Solo usted lo ve.","Your ZIP code":"Su código postal","ZIP code of the job":"Código postal del trabajo","How far will you go?":"¿Qué tan lejos puede ir?","miles":"millas","Any distance":"Cualquier distancia","Stop using my ZIP code":"Dejar de usar mi código postal","In your area":"En su zona","About":"A unas","miles away":"millas","1 mile away":"A una milla","more jobs are farther away":"trabajos más están más lejos","1 more job is farther away":"1 trabajo más está más lejos","Show them":"Mostrarlos","We could not find that ZIP code. Check the numbers.":"No encontramos ese código postal. Revise los números."});
 const CATS=['Concrete','Roofing & Siding','Framing & Carpentry','Demolition & Site Cleanup','Landscaping & Fencing','General Heavy Lifting','Painting & Drywall Prep','Home & Yard'];
 const HOMECATS=['Home & Yard','Landscaping & Fencing','General Heavy Lifting','Painting & Drywall Prep','Demolition & Site Cleanup'];
 const SKILLS=['Concrete finishing','Placing and raking concrete','Setting forms','Tying rebar','Saw cutting','Owns basic hand tools',"Valid driver's license",'Comfortable on ladders','Heavy lifting','Own transportation','Has own work boots and gloves'];
@@ -89,8 +90,8 @@ if(/[#&]error(_code)?=/.test(location.hash)){linkErr='That reset link expired or
 const cfg=window.DAYCREW||{};
 const ready=window.supabase&&/^https:\/\//.test(cfg.url||'')&&!String(cfg.key).startsWith('PASTE');
 const sb=ready?window.supabase.createClient(cfg.url,cfg.key):null;
-const empty=()=>({jobs:[],threads:[],profiles:{},stats:{},addr:{},msgs:[],given:[],blocks:[],workers:[],mine:null});
-let again=null,user=null,me=null,D=empty(),tab='home',chat=null,view=null,filt={town:'',cat:'',date:''},mode='in',err='',stars=null,armed='',channel=null,busy=false,showPw=false;
+const empty=()=>({jobs:[],threads:[],profiles:{},stats:{},addr:{},msgs:[],given:[],blocks:[],workers:[],mine:null,place:null});
+let again=null,showFar=false,zipText=null,user=null,me=null,D=empty(),tab='home',chat=null,view=null,filt={town:'',cat:'',date:''},mode='in',err='',stars=null,armed='',channel=null,busy=false,showPw=false;
 async function q(p){const{data,error}=await p;if(error)throw error;return data}
 const fail=e=>{console.error(e);const m=e?.message||'';err=m==='push not ready'?'Notifications are not ready yet. Try again in a minute.':e?.status===429||/rate limit|security purposes/i.test(m)?'Too many tries. Wait a while and try again.':e?.code==='same_password'||/different from the old/.test(m)?'Choose a password you have not used before.':/finish your profile/.test(m)?'Add a photo, at least one skill and a line about your experience before requesting a job.':/Invalid login|already registered|Password|email/i.test(m)?m:'Something went wrong. Check your connection and try again.';render();scrollTo(0,0)};
 
@@ -100,23 +101,31 @@ async function load(){
  if(!me){const m=user.user_metadata||{},age=+m.age;
   await q(sb.from('profiles').insert({id:user.id,role:m.role==='c'||m.role==='h'?'c':'w',homeowner:m.role==='h',name:m.name||'New user',age:age>=18&&age<=99?age:null,gender:['m','f'].includes(m.gender)?m.gender:''}));
   me=await q(sb.from('profiles').select('*').eq('id',user.id).single())}
- const [jobs,threads,addr,given,blocks,workers]=await Promise.all([
+ const [jobs,threads,addr,given,blocks,workers,place]=await Promise.all([
   q(sb.from('jobs').select('*').order('created_at',{ascending:false}).limit(200)),
   q(sb.from('threads').select('*').order('created_at',{ascending:false})),
   q(sb.from('job_addresses').select('*')),
   q(sb.from('reviews').select('*').eq('from_id',user.id)),
   q(sb.from('blocks').select('*')),
-  me.role==='c'?q(sb.rpc('available_workers')):[]]);
+  me.role==='c'?q(sb.rpc('available_workers')):[],
+  q(sb.from('places').select('*').eq('user_id',user.id).maybeSingle()).catch(()=>null)]);
  const ids=[...new Set([user.id,...jobs.map(j=>j.contractor_id),...threads.map(t=>t.worker_id),...blocks.map(b=>b.blocked_id),...workers.map(w=>w.id)])];
  const [profs,stats]=await Promise.all([q(sb.from('profiles').select('*').in('id',ids)),q(sb.rpc('stats',{ids}))]);
  for(const b of blocks)if(!profs.some(p=>p.id===b.blocked_id)){const p=await q(sb.rpc('person',{u:b.blocked_id}));if(p)profs.push({...p,skills:p.skills||[]})}
- D={...D,jobs,threads,given,blocks,workers,profiles:Object.fromEntries(profs.map(p=>[p.id,p])),stats:Object.fromEntries(stats.map(s=>[s.id,s])),addr:Object.fromEntries(addr.map(a=>[a.job_id,a.addr]))};
+ D={...D,place,jobs,threads,given,blocks,workers,profiles:Object.fromEntries(profs.map(p=>[p.id,p])),stats:Object.fromEntries(stats.map(s=>[s.id,s])),addr:Object.fromEntries(addr.map(a=>[a.job_id,a.addr]))};
  if(chat)await loadChat(false);
  render();
  if(ownerFor!==user.id){ownerFor=user.id;isOwner=false;own={home:null,person:null,found:null,chats:{}};sb.rpc('is_owner').then(({data})=>{isOwner=data===true;if(goOwn&&isOwner&&!recover)openOwner().catch(fail);else if(tab==='me')render()})}
  else if(goOwn&&isOwner&&!recover)await openOwner();
  if(goTo&&!recover){const o=goTo;goTo='';if(chatThreads(o).length&&!hidden(o))await openChat(o)}
 }
+// ZIP code spots come from zips.txt (GeoNames), loaded only when needed
+async function findZip(z){
+ if(!zipText){const x=await fetch('zips.txt');if(!x.ok)throw new Error('zip list');zipText=await x.text()}
+ const i=zipText.indexOf('\n'+z+',');if(!/^\d{5}$/.test(z)||i<0)return null;
+ const a=zipText.slice(i+1,zipText.indexOf('\n',i+1)).split(',');return {zip:z,lat:a[1]/100,lng:a[2]/100,town:a[3]}}
+const milesTo=j=>{const p=D.place;if(!p||j.lat==null)return null;const k=Math.PI/180,h=Math.sin((j.lat-p.lat)*k/2)**2+Math.cos(p.lat*k)*Math.cos(j.lat*k)*Math.sin((j.lng-p.lng)*k/2)**2;return 7918*Math.asin(Math.min(1,Math.sqrt(h)))};
+const milesText=j=>{const m=milesTo(j);if(m===null||j.contractor_id===user.id)return '';const n=Math.round(m);return `<div><b>${n<1?L('In your area'):n===1?L('1 mile away'):L('About')+' '+n+' '+L('miles away')}</b></div>`};
 const job=id=>D.jobs.find(j=>j.id===id),prof=id=>D.profiles[id]||{name:'—',skills:[],resume:'',photo:''};
 const otherOf=t=>t.worker_id===user.id?job(t.job_id)?.contractor_id:t.worker_id;
 const chatThreads=other=>D.threads.filter(t=>job(t.job_id)&&otherOf(t)===other);
@@ -141,7 +150,7 @@ const stName={open:'Open',filled:'Filled / Approved',done:'Completed'};
 const status=j=>`<span class="st ${j.status==='open'?'':'ok'}">${L(stName[j.status])}</span>`;
 const count=j=>j.contractor_id===user.id?D.threads.filter(t=>t.job_id===j.id&&t.state==='approved').length:null;
 const crewText=j=>j.crew>1?(count(j)===null?L('Workers needed')+': '+j.crew:count(j)+' / '+j.crew+' '+L('filled')):'';
-const card=(j,inner)=>`<article class="card"><div class="row"><span class="tag">${esc(L(j.cat))}</span>${status(j)}</div><h3 style="margin-top:8px">${esc(j.title)}</h3><div class="pay">${esc(j.pay)}</div><div class="mute">${esc(L(j.method))}</div><div><b>${esc(j.town)}</b> · ${esc(when(j))}</div>${crewText(j)?`<div><b>${crewText(j)}</b></div>`:''}${j.contractor_id===user.id?'':who(j.contractor_id)}<details data-keep="d${j.id}"><summary>${L('Job details and gear')}</summary><div class="pre">${esc(j.descr)}</div></details>${inner}</article>`;
+const card=(j,inner)=>`<article class="card"><div class="row"><span class="tag">${esc(L(j.cat))}</span>${status(j)}</div><h3 style="margin-top:8px">${esc(j.title)}</h3><div class="pay">${esc(j.pay)}</div><div class="mute">${esc(L(j.method))}</div><div><b>${esc(j.town)}</b> · ${esc(when(j))}</div>${milesText(j)}${crewText(j)?`<div><b>${crewText(j)}</b></div>`:''}${j.contractor_id===user.id?'':who(j.contractor_id)}<details data-keep="d${j.id}"><summary>${L('Job details and gear')}</summary><div class="pre">${esc(j.descr)}</div></details>${inner}</article>`;
 const blockBtn=id=>`<button type="button" class="wide" data-a="block" data-v="${id}">${L(armed==='b'+id?'Tap again to block':'Block this person')}</button>`;
 const report=(id,key,label='Report a problem',pre='')=>`<details data-keep="rep${key}"><summary>${L(label)}</summary><form id="report${key}" class="rep" data-v="${id}" data-pre="${esc(pre)}"><label for="rt${key}">${L('What happened?')}</label><textarea id="rt${key}" name="body" required maxlength="900"></textarea><button class="wide">${L('Send report')}</button></form>${blockBtn(id)}</details>`;
 const field=(n,l,type='text',extra='')=>`<label for="f_${n}">${L(l)}</label><input id="f_${n}" name="${n}" type="${type}" ${extra}>`;
@@ -163,13 +172,16 @@ const jobButtons=j=>{const t=D.threads.find(t=>t.job_id===j.id&&t.worker_id===us
 function board(){
  const all=D.jobs.filter(j=>j.status==='open'&&j.last_day>=today()&&!hidden(j.contractor_id)&&j.contractor_id!==user.id&&(!j.home||me.home_jobs));
  const towns=[...new Set(all.map(j=>j.town))].sort();
- const list=all.filter(j=>(!filt.town||j.town===filt.town)&&(!filt.cat||j.cat===filt.cat)&&(!filt.date||(j.first_day<=filt.date&&filt.date<=j.last_day)));
+ const match=all.filter(j=>(!filt.town||j.town===filt.town)&&(!filt.cat||j.cat===filt.cat)&&(!filt.date||(j.first_day<=filt.date&&filt.date<=j.last_day)));
+ const pl=D.place,isFar=j=>pl?.miles&&milesTo(j)>pl.miles,far=match.filter(isFar).length,dist=j=>milesTo(j)??1e9;
+ const list=match.filter(j=>showFar||!isFar(j));if(pl)list.sort((a,b)=>dist(a)-dist(b));
  let top='';
  if(shared){const j=job(shared);top=j&&j.status==='open'&&j.contractor_id!==user.id&&!hidden(j.contractor_id)?`<h2>${L('Shared with you')}</h2>${card(j,jobButtons(j))}`:`<div class="err">${L('That job is no longer open.')}</div>`}
  const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return dayStr(d)});
  return top+`<details class="card" data-keep="avail"><summary>${L('Days I can work')} (${me.avail.filter(d=>d>=today()).length})</summary><p class="mute">${L('Tap the days you are free. Hirers can see you and invite you.')}</p>${me.photo?'':`<p><b>${L('Add a photo, at least one skill and a line about your experience before requesting a job.')}</b></p>`}<div class="days">${days.map(d=>`<button data-a="day" data-v="${d}" aria-pressed="${me.avail.includes(d)}">${esc(nice(d))}</button>`).join('')}</div><label class="chk"><input type="checkbox" data-home${me.home_jobs?' checked':''}>${L('Also show me homeowner jobs')}</label></details>
+ <details class="card" data-keep="place"><summary>${L('Jobs near me')}${pl?` (${esc(pl.zip)}${pl.miles?', '+pl.miles+' '+L('miles'):''})`:''}</summary><p class="mute">${L('Set your ZIP code to see the closest jobs first. Only you can see it.')}</p><form id="place"><label for="pz">${L('Your ZIP code')}</label><input id="pz" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required autocomplete="postal-code" value="${esc(pl?.zip)}"><label for="pm">${L('How far will you go?')}</label><select id="pm" name="miles">${[10,25,50,75,100].map(n=>`<option value="${n}"${(pl?pl.miles:50)===n?' selected':''}>${n} ${L('miles')}</option>`).join('')}<option value=""${pl&&!pl.miles?' selected':''}>${L('Any distance')}</option></select><button class="go wide">${L('Save')}</button></form>${pl?`<button class="wide" data-a="noplace">${L('Stop using my ZIP code')}</button>`:''}</details>
  <h2>${L('Open jobs')} (${list.length})</h2><div class="card"><div class="two"><select data-f="town" aria-label="${L('Town')}">${opts(towns,filt.town,'All towns')}</select><select data-f="cat" aria-label="${L('Category')}">${opts(CATS,filt.cat,'All trades')}</select></div><label for="fd">${L('Available date')}</label><input id="fd" type="date" data-f="date" value="${filt.date}"><button class="wide" data-a="clear">${L('Clear filters')}</button></div>`+
- (list.map(j=>card(j,jobButtons(j))).join('')||`<p>${L('No open jobs match.')}</p>`)}
+ (list.map(j=>card(j,jobButtons(j))).join('')||`<p>${L('No open jobs match.')}</p>`)+(far&&!showFar?`<div class="card"><b>${far===1?L('1 more job is farther away'):far+' '+L('more jobs are farther away')}</b><button class="wide" data-a="far">${L('Show them')}</button></div>`:'')}
 // "Still coming?" shows from the day before a job through its first day
 const soon=j=>{const d=new Date();d.setDate(d.getDate()+1);return j.status!=='done'&&(j.first_day===today()||j.first_day===dayStr(d))};
 const askComing=t=>{const j=job(t.job_id);return j&&t.worker_id===user.id&&t.state==='approved'&&t.confirmed_at===null&&soon(j)};
@@ -231,7 +243,7 @@ function workers(){const open=D.jobs.filter(j=>j.contractor_id===user.id&&j.stat
  return (past.length?`<h2>${L('Your past crew')} (${past.length})</h2>${note}${open.map(j=>past.filter(id=>!inOn(j,id)).length>1?`<button class="go wide" data-a="inviteall" data-v="${j.id}">${L(armed==='inviteall'+j.id?'Tap again to confirm':'Invite everyone to')}${armed==='inviteall'+j.id?'':' '+esc(j.title)}</button>`:'').join('')}<div style="margin-top:12px">${past.map(id=>workerCard({...prof(id),id},open,`<div>${times[id]} ${L(times[id]===1?'job together':'jobs together')}</div>`)).join('')}</div>`:'')
   +`<h2>${L('Available workers')}</h2>${past.length?'':note}`+(list.map(w=>workerCard(w,open)).join('')||`<p>${L('Nobody has marked days yet.')}</p>`)}
 function post(){const cats=me.homeowner?HOMECATS:CATS,o=again&&job(again),v=x=>`value="${esc(x)}"`,crew=o?crewOf(o):[];
- return `<h2>${L(o?'Rehire this crew':'Post a job')}</h2>${o?`<p>${L('Pick the new dates and check the details. We will invite the people you leave checked.')}</p>`:''}<form id="post" class="card">${crew.length?`<b>${L('Invite these workers')}</b>${crew.map(id=>`<label class="chk"><input type="checkbox" name="crewid" value="${id}" checked>${esc(prof(id).name)}</label>`).join('')}`:''}${field('title','Job title','text','required maxlength="100" '+(o?v(o.title):''))}<label for="f_cat">${L('Job category')}</label><select id="f_cat" name="cat">${opts(cats,o?.cat)}</select>${field('crew','Workers needed','number',`required min="1" max="20" value="${o?Math.max(o.crew,crew.length):1}" inputmode="numeric"`)}${field('town','Town name (public)','text','required maxlength="60" '+(o?v(o.town):''))}${field('addr','Street address (hidden until you approve)','text','required maxlength="200" '+(o?v(D.addr[o.id]||''):''))}${field('first_day','First day','date',`required min="${today()}"`)}${field('last_day','Last day (optional, for multi-day)','date',`min="${today()}"`)}<div class="two"><div>${field('start_time','Start','time',`required value="${o?o.start_time.slice(0,5):'07:00'}"`)}</div><div>${field('end_time','End','time',`required value="${o?o.end_time.slice(0,5):'16:00'}"`)}</div></div>${field('pay','Pay rate','text','required maxlength="60" '+(o?v(o.pay):''))}<label for="f_m">${L('Payment method')}</label><select id="f_m" name="method">${opts(['Cash at end of day','Venmo / Zelle','Check','Direct deposit'],o?.method)}</select><label for="f_d">${L('Job description and gear needed')}</label><textarea id="f_d" name="descr" rows="4" required maxlength="2000">${esc(o?.descr)}</textarea><button class="go wide">${L(crew.length?'Post job and invite crew':'Post job')}</button></form>`}
+ return `<h2>${L(o?'Rehire this crew':'Post a job')}</h2>${o?`<p>${L('Pick the new dates and check the details. We will invite the people you leave checked.')}</p>`:''}<form id="post" class="card">${crew.length?`<b>${L('Invite these workers')}</b>${crew.map(id=>`<label class="chk"><input type="checkbox" name="crewid" value="${id}" checked>${esc(prof(id).name)}</label>`).join('')}`:''}${field('title','Job title','text','required maxlength="100" '+(o?v(o.title):''))}<label for="f_cat">${L('Job category')}</label><select id="f_cat" name="cat">${opts(cats,o?.cat)}</select>${field('crew','Workers needed','number',`required min="1" max="20" value="${o?Math.max(o.crew,crew.length):1}" inputmode="numeric"`)}${field('town','Town name (public)','text','required maxlength="60" '+(o?v(o.town):''))}${field('zip','ZIP code of the job','text','required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" '+(o?v(o.zip):''))}${field('addr','Street address (hidden until you approve)','text','required maxlength="200" '+(o?v(D.addr[o.id]||''):''))}${field('first_day','First day','date',`required min="${today()}"`)}${field('last_day','Last day (optional, for multi-day)','date',`min="${today()}"`)}<div class="two"><div>${field('start_time','Start','time',`required value="${o?o.start_time.slice(0,5):'07:00'}"`)}</div><div>${field('end_time','End','time',`required value="${o?o.end_time.slice(0,5):'16:00'}"`)}</div></div>${field('pay','Pay rate','text','required maxlength="60" '+(o?v(o.pay):''))}<label for="f_m">${L('Payment method')}</label><select id="f_m" name="method">${opts(['Cash at end of day','Venmo / Zelle','Check','Direct deposit'],o?.method)}</select><label for="f_d">${L('Job description and gear needed')}</label><textarea id="f_d" name="descr" rows="4" required maxlength="2000">${esc(o?.descr)}</textarea><button class="go wide">${L(crew.length?'Post job and invite crew':'Post job')}</button></form>`}
 function inbox(){const others=[...new Set(D.threads.filter(t=>job(t.job_id)).map(otherOf))].filter(o=>!hidden(o));
  return `<h2>${L('Messages')}</h2>`+(others.map(o=>`<button class="card who" style="width:100%;text-align:left" data-a="chat" data-v="${o}">${pic(prof(o))}<div><h3>${esc(prof(o).name)}</h3><div>${chatThreads(o).map(t=>esc(job(t.job_id).title)).join(', ')}</div></div></button>`).join('')||`<p>${L('No chats yet.')}</p>`)}
 const sysText=m=>{const t=D.threads.find(x=>x.id===m.thread_id),j=t&&job(t.job_id);const name=m.kind==='invited'?prof(j?.contractor_id).name:prof(t?.worker_id).name;
@@ -304,6 +316,8 @@ document.addEventListener('click',async e=>{
   else if(a==='pw'){showPw=!showPw;const p=$('#p');p.type=showPw?'text':'password';b.textContent=L(showPw?'Hide password':'Show password');b.setAttribute('aria-pressed',showPw)}
   else if(a==='role'){if(v===me.role)return;busy=true;await q(sb.from('profiles').update({role:v}).eq('id',user.id));me.role=v;tab='home';chat=view=null;await load();scrollTo(0,0)}
   else if(a==='again'){again=v;tab='post';chat=view=null;render();scrollTo(0,0)}
+  else if(a==='far'){showFar=true;render()}
+  else if(a==='noplace'){busy=true;await q(sb.rpc('set_place',{z:null,la:null,lo:null,mi:null}));showFar=false;D.place=null;$('#pz').value='';render()}
   else if(a==='inviteall'){if(confirm(a+v)){const j=job(v),ids=[...new Set(D.jobs.filter(x=>x.contractor_id===user.id&&x.status==='done').flatMap(crewOf))].filter(id=>!inOn(j,id));await inviteAll(v,ids);await load();if(err)scrollTo(0,0)}}
   else if(a==='tab'){again=null;tab=v;chat=view=null;render();scrollTo(0,0);await load()}
   else if(a==='back'){chat=null;render()}
@@ -350,7 +364,8 @@ async function shrink(file){
 }
 document.addEventListener('change',async e=>{
  const x=e.target;
- if(x.dataset.f){filt[x.dataset.f]=x.value;render()}
+ if(x.id==='f_zip'&&/^\d{5}$/.test(x.value)){const at=await findZip(x.value).catch(()=>null),t=$('#f_town');if(at&&t&&!t.value.trim())t.value=at.town}
+ else if(x.dataset.f){filt[x.dataset.f]=x.value;render()}
  else if(x.hasAttribute('data-home')){try{await q(sb.from('profiles').update({home_jobs:x.checked}).eq('id',user.id));me.home_jobs=x.checked;render()}catch(z){fail(z)}}
  else if(x.hasAttribute('data-alerts')){try{await q(sb.from('profiles').update({job_alerts:x.checked}).eq('id',user.id));me.job_alerts=x.checked}catch(z){fail(z)}}
  else if(x.hasAttribute('data-photo')&&x.files[0]){err='';
@@ -373,7 +388,8 @@ document.addEventListener('submit',async e=>{
    if(last<f.first_day)return stop('The last day is before the first day.');
    if((new Date(last)-new Date(f.first_day))/864e5>=14)return stop('Short-term jobs can run up to 14 days.');
    if(!(+f.crew>=1&&+f.crew<=20))return stop('Workers needed must be 1 to 20.');
-   const ids=new FormData(form).getAll('crewid');delete f.crewid;const nj=await q(sb.rpc('post_job',{...f,crew:+f.crew,last_day:last}));if(ids.length)await inviteAll(nj,ids);again=null;form.reset();tab='home';await load();scrollTo(0,0)}
+   const ids=new FormData(form).getAll('crewid');delete f.crewid;const at=await findZip(f.zip);if(!at)return stop('We could not find that ZIP code. Check the numbers.');const nj=await q(sb.rpc('post_job',{...f,lat:at.lat,lng:at.lng,crew:+f.crew,last_day:last}));if(ids.length)await inviteAll(nj,ids);again=null;form.reset();tab='home';await load();scrollTo(0,0)}
+  else if(form.id==='place'){const at=await findZip(f.zip);if(!at)return stop('We could not find that ZIP code. Check the numbers.');await q(sb.rpc('set_place',{z:at.zip,la:at.lat,lo:at.lng,mi:f.miles?+f.miles:null}));showFar=false;await load();const d=$('details[data-keep="place"]');if(d)d.open=false}
   else if(form.id==='ownfind'){own.found=await q(sb.rpc('owner_find',{t:f.t}));render()}
   else if(form.id==='send'){const body=f.body.trim();if(!body)return;const t=chatThreads(chat).at(0);await q(sb.from('messages').insert({thread_id:t.id,sender_id:user.id,body}));$('#box').value='';await loadChat();scrollTo(0,document.body.scrollHeight)}
   else if(form.id==='rate'){const to=form.dataset.v,old=D.given.find(x=>x.to_id===to),n=stars??old?.stars;
@@ -390,7 +406,7 @@ document.addEventListener('submit',async e=>{
  }catch(x){fail(x)}finally{busy=false}
 });
 if(ready){
- sb.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if(ev==='PASSWORD_RECOVERY'){recover=true;if(u&&u.id===user?.id)render()}if(ev==='SIGNED_OUT')recover=false;if(u?.id===user?.id&&ev!=='INITIAL_SESSION')return;user=u;me=null;again=null;D=empty();chat=view=null;tab='home';err=linkErr;linkErr='';
+ sb.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if(ev==='PASSWORD_RECOVERY'){recover=true;if(u&&u.id===user?.id)render()}if(ev==='SIGNED_OUT')recover=false;if(u?.id===user?.id&&ev!=='INITIAL_SESSION')return;user=u;me=null;again=null;showFar=false;D=empty();chat=view=null;tab='home';err=linkErr;linkErr='';
   if(channel){sb.removeChannel(channel);channel=null}
   setTimeout(()=>{if(user)channel=sb.channel('msgs').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},()=>load().catch(console.error)).subscribe();load().then(syncPush).catch(fail)},0)});
  // backup in case the live connection drops
