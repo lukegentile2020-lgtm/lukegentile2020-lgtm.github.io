@@ -65,6 +65,7 @@ Object.assign(ES,{"Hire help (contractor)":"Contratar ayuda (contratista)","Hire
 Object.assign(ES,{"Workers":"Gente","My Jobs":"Trabajos","Post":"Crear"});
 Object.assign(ES,{"Forgot password?":"¿Olvidó su contraseña?","Back to sign in":"Volver a entrar","Reset password":"Restablecer contraseña","Enter your email and we will send you a link to set a new password.":"Escriba su correo y le enviaremos un enlace para crear una contraseña nueva.","Send reset link":"Enviar enlace","If that email has an account, a reset link is on its way. Check your spam folder too.":"Si ese correo tiene una cuenta, el enlace va en camino. Revise también la carpeta de spam.","Set a new password":"Cree una contraseña nueva","New password (8 or more characters)":"Contraseña nueva (8 o más caracteres)","Save new password":"Guardar contraseña nueva","Your new password is saved.":"Su contraseña nueva está guardada.","That reset link expired or was already used. Tap Forgot password to get a new one.":"Ese enlace venció o ya se usó. Toque ¿Olvidó su contraseña? para recibir otro.","Too many tries. Wait a while and try again.":"Demasiados intentos. Espere un rato e intente otra vez.","Choose a password you have not used before.":"Elija una contraseña distinta a la anterior."});
 Object.assign(ES,{"Still coming?":"¿Todavía viene?","Yes, I'll be there":"Sí, ahí estaré","Can't make it":"No puedo ir","You said you will be there.":"Usted confirmó que va.","confirmed they are coming.":"confirmó que viene.","Who is coming":"Quién viene","Coming":"Viene","No answer yet":"Sin respuesta todavía","Dropped out":"Canceló"});
+Object.assign(ES,{"Notifications":"Notificaciones","Get a buzz on this phone for new jobs, messages and approvals.":"Reciba avisos en este teléfono de trabajos nuevos, mensajes y aprobaciones.","Get a buzz on this phone when workers request, message or back out.":"Reciba avisos en este teléfono cuando un trabajador solicite, escriba o se retire.","Turn on notifications":"Activar notificaciones","Turn off notifications":"Desactivar notificaciones","Not now":"Ahora no","Notifications are on for this phone.":"Las notificaciones están activadas en este teléfono.","Send a test":"Enviar una prueba","Test sent":"Prueba enviada","Tell me about new jobs":"Avisarme de trabajos nuevos","Notifications are blocked. Turn them on for Day Crew in your phone settings.":"Las notificaciones están bloqueadas. Actívelas para Day Crew en los ajustes del teléfono.","Notifications are not ready yet. Try again in a minute.":"Las notificaciones aún no están listas. Intente otra vez en un minuto.","On iPhone, first add Day Crew to your Home Screen: tap Share, then Add to Home Screen.":"En iPhone, primero agregue Day Crew a la pantalla de inicio: toque Compartir y luego Agregar a inicio.","This browser cannot show notifications.":"Este navegador no puede mostrar notificaciones."});
 const CATS=['Concrete','Roofing & Siding','Framing & Carpentry','Demolition & Site Cleanup','Landscaping & Fencing','General Heavy Lifting','Painting & Drywall Prep','Home & Yard'];
 const HOMECATS=['Home & Yard','Landscaping & Fencing','General Heavy Lifting','Painting & Drywall Prep','Demolition & Site Cleanup'];
 const SKILLS=['Concrete finishing','Placing and raking concrete','Setting forms','Tying rebar','Saw cutting','Owns basic hand tools',"Valid driver's license",'Comfortable on ladders','Heavy lifting','Own transportation','Has own work boots and gloves'];
@@ -78,8 +79,8 @@ const nice=s=>new Date(s+'T12:00').toLocaleDateString(lang==='es'?'es-US':'en-US
 const t12=s=>{const[h,m]=s.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' AM':' PM')};
 const when=j=>nice(j.first_day)+(j.last_day!==j.first_day?' – '+nice(j.last_day):'')+' · '+t12(j.start_time)+' '+L('to')+' '+t12(j.end_time);
 const opts=(a,sel,all)=>(all?`<option value="">${L(all)}</option>`:'')+a.map(v=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(L(v))}</option>`).join('');
-let shared=null;
-function readLink(){try{const m=location.hash.match(/^#job=([0-9a-f-]{36})$/i);if(m){shared=m[1];history.replaceState(null,'',location.pathname);localStorage.setItem('daycrew-job',m[1])}else shared=shared||localStorage.getItem('daycrew-job')}catch(e){}}
+let shared=null,goTo='';
+function readLink(){try{const c=location.hash.match(/^#chat=([0-9a-f-]{36})$/i);if(c){goTo=c[1];history.replaceState(null,'',location.pathname);return}const m=location.hash.match(/^#job=([0-9a-f-]{36})$/i);if(m){shared=m[1];history.replaceState(null,'',location.pathname);localStorage.setItem('daycrew-job',m[1])}else shared=shared||localStorage.getItem('daycrew-job')}catch(e){}}
 readLink();
 // password reset links come back with the details after the # sign
 let recover=/[#&]type=recovery(&|$)/.test(location.hash)&&/access_token=/.test(location.hash),linkErr='',note='',typed='';
@@ -90,7 +91,7 @@ const sb=ready?window.supabase.createClient(cfg.url,cfg.key):null;
 const empty=()=>({jobs:[],threads:[],profiles:{},stats:{},addr:{},msgs:[],given:[],blocks:[],workers:[],mine:null});
 let user=null,me=null,D=empty(),tab='home',chat=null,view=null,filt={town:'',cat:'',date:''},mode='in',err='',stars=null,armed='',channel=null,busy=false,showPw=false;
 async function q(p){const{data,error}=await p;if(error)throw error;return data}
-const fail=e=>{console.error(e);const m=e?.message||'';err=e?.status===429||/rate limit|security purposes/i.test(m)?'Too many tries. Wait a while and try again.':e?.code==='same_password'||/different from the old/.test(m)?'Choose a password you have not used before.':/finish your profile/.test(m)?'Add a photo, at least one skill and a line about your experience before requesting a job.':/Invalid login|already registered|Password|email/i.test(m)?m:'Something went wrong. Check your connection and try again.';render();scrollTo(0,0)};
+const fail=e=>{console.error(e);const m=e?.message||'';err=m==='push not ready'?'Notifications are not ready yet. Try again in a minute.':e?.status===429||/rate limit|security purposes/i.test(m)?'Too many tries. Wait a while and try again.':e?.code==='same_password'||/different from the old/.test(m)?'Choose a password you have not used before.':/finish your profile/.test(m)?'Add a photo, at least one skill and a line about your experience before requesting a job.':/Invalid login|already registered|Password|email/i.test(m)?m:'Something went wrong. Check your connection and try again.';render();scrollTo(0,0)};
 
 async function load(){
  if(!user)return render();
@@ -111,6 +112,7 @@ async function load(){
  D={...D,jobs,threads,given,blocks,workers,profiles:Object.fromEntries(profs.map(p=>[p.id,p])),stats:Object.fromEntries(stats.map(s=>[s.id,s])),addr:Object.fromEntries(addr.map(a=>[a.job_id,a.addr]))};
  if(chat)await loadChat(false);
  render();
+ if(goTo&&!recover){const o=goTo;goTo='';if(chatThreads(o).length&&!hidden(o))await openChat(o)}
 }
 const job=id=>D.jobs.find(j=>j.id===id),prof=id=>D.profiles[id]||{name:'—',skills:[],resume:'',photo:''};
 const otherOf=t=>t.worker_id===user.id?job(t.job_id)?.contractor_id:t.worker_id;
@@ -173,6 +175,27 @@ const stillComing=()=>D.threads.filter(askComing).map(t=>{const j=job(t.job_id);
 const crewList=j=>{if(j.status==='done')return '';
  const ts=D.threads.filter(t=>t.job_id===j.id&&!hidden(t.worker_id)&&((t.state==='approved'&&t.confirmed_at!==undefined&&soon(j))||(t.state==='backed'&&t.dropped)));
  return ts.length?`<p><b>${L('Who is coming')}</b></p>`+ts.map(t=>`<div>${t.state==='backed'?'✖':t.confirmed_at?'✔':'•'} <button type="button" class="link" data-a="chat" data-v="${t.worker_id}">${esc(prof(t.worker_id).name)}</button>: ${L(t.state==='backed'?'Dropped out':t.confirmed_at?'Coming':'No answer yet')}</div>`).join(''):''};
+// phone notifications
+const pushOK=ready&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let pushSub=null,pushKnown=false,noPush=false;try{noPush=!!localStorage.getItem('daycrew-nopush')}catch(e){}
+const saveSub=()=>{const k=pushSub.toJSON().keys;return q(sb.rpc('push_save',{e:pushSub.endpoint,p:k.p256dh,a:k.auth,l:lang}))};
+async function syncPush(){if(!pushOK||!user)return;try{const reg=await navigator.serviceWorker.ready;pushSub=Notification.permission==='granted'?await reg.pushManager.getSubscription():null;if(pushSub)await saveSub();pushKnown=true;if(me)render()}catch(e){console.error(e)}}
+async function pushOn(){
+ if(await Notification.requestPermission()!=='granted')return render();
+ let key=null;for(let i=0;i<12&&!key;i++){key=await q(sb.rpc('push_key'));if(!key)await new Promise(r=>setTimeout(r,1500))}
+ if(!key)throw new Error('push not ready');
+ const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),reg=await navigator.serviceWorker.ready;
+ const old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe();
+ pushSub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});await saveSub();pushKnown=true;render();
+}
+async function pushOff(gone){if(!pushSub)return;const s=pushSub;pushSub=null;try{await q(sb.rpc('push_off',{e:s.endpoint}))}catch(e){console.error(e)}if(gone)await s.unsubscribe()}
+const quiet=()=>{noPush=true;try{localStorage.setItem('daycrew-nopush','1')}catch(x){}render()};
+const pushWhy=()=>`<p>${L(me.role==='w'?'Get a buzz on this phone for new jobs, messages and approvals.':'Get a buzz on this phone when workers request, message or back out.')}</p>`;
+const pushAsk=()=>pushOK&&pushKnown&&!pushSub&&!noPush&&Notification.permission!=='denied'?`<div class="card">${pushWhy()}<button class="go wide" data-a="pushon">${L('Turn on notifications')}</button><button class="wide" data-a="pushno">${L('Not now')}</button></div>`:'';
+const pushBox=()=>`<h2>${L('Notifications')}</h2><div class="card">${!pushOK?`<p>${L(/iPhone|iPad/.test(navigator.userAgent)?'On iPhone, first add Day Crew to your Home Screen: tap Share, then Add to Home Screen.':'This browser cannot show notifications.')}</p>`
+ :Notification.permission==='denied'?`<p>${L('Notifications are blocked. Turn them on for Day Crew in your phone settings.')}</p>`
+ :pushSub?`<p><b>${L('Notifications are on for this phone.')}</b></p>${me.role==='w'&&me.job_alerts!==undefined?`<label class="chk"><input type="checkbox" data-alerts${me.job_alerts?' checked':''}>${L('Tell me about new jobs')}</label>`:''}<button class="wide" data-a="pushtest">${L('Send a test')}</button><button class="wide" data-a="pushoff">${L('Turn off notifications')}</button>`
+ :pushWhy()+`<button class="go wide" data-a="pushon">${L('Turn on notifications')}</button>`}</div>`;
 function myJobs(){const list=D.jobs.filter(j=>j.contractor_id===user.id);
  return `<h2>${L('My jobs')}</h2>`+(me.homeowner?`<p class="mute">${L('Homeowners and workers are not background checked. Meet with care.')}</p>`:'')+(list.map(j=>{const ts=D.threads.filter(t=>t.job_id===j.id&&!hidden(t.worker_id)&&['invited','requested','approved'].includes(t.state));
   return card(j,crewList(j)+(ts.map(t=>`<button class="wide ${t.state==='requested'&&j.status==='open'?'go':''}" data-a="chat" data-v="${t.worker_id}">${L('Chat with')} ${esc(prof(t.worker_id).name)}${t.state==='approved'?' '+L('(approved)'):t.state==='invited'?' ('+L('Invited')+')':''}</button>`).join('')||`<p class="mute">${L('No requests yet.')}</p>`)+(j.status!=='done'?`<button class="wide" data-a="share" data-v="${j.id}">${L('Send to a friend')}</button>`:'')+(j.status==='open'?`<button class="wide" data-a="cancel" data-v="${j.id}">${L(armed===j.id?'Tap again to cancel':'Cancel this job')}</button>`:''))}).join('')||`<p>${L('No jobs posted yet. Tap Post to add one.')}</p>`)}
@@ -214,7 +237,7 @@ function person(){const p=D.mine;if(!p)return `<button class="wide" data-a="clos
  return `<button class="wide" data-a="close">${L('← Back')}</button><div class="card" style="margin-top:12px">${pic(p,true)}<h2>${esc(p.name)}</h2><div class="pay">${rating(p.id)}</div><div>${badges(p)}</div><div>${p.skills.map(s=>'✔ '+esc(L(s))).join('<br>')}</div>${p.resume?`<h3 style="margin-top:12px">${L('Experience')}</h3><div class="pre">${esc(p.resume)}</div>`:''}</div>${self?'':rateBox(p.id)}<h2>${L('Reviews')}</h2>${reviewList(p)}${self?'':report(p.id,'p')}`}
 function profile(){const w=me.role==='w';return `<h2>${L(w?'Worker profile':'Contractor profile')}</h2><div class="card">${pic(me,true)}<label for="ph">${L('Profile photo')}</label><input id="ph" type="file" accept="image/*" data-photo aria-label="${L('Take or choose a photo')}"></div>
 <form id="prof" class="card"><button type="button" class="link" data-a="person" data-v="${user.id}">${rating(user.id)} · ${L('Reviews')}</button><div>${D.stats[user.id]?.done||0} ${L('jobs completed')}</div><label for="nm">${L('Name or business name')}</label><input id="nm" name="name" required maxlength="80" value="${esc(me.name)}">${demo(me.age,me.gender)}${w?`<label>${L('Skills')}</label>${SKILLS.map(s=>`<label class="chk"><input type="checkbox" name="skill" value="${esc(s)}"${me.skills.includes(s)?' checked':''}>${esc(L(s))}</label>`).join('')}<label for="rs">${L('Resume and work experience')}</label><textarea id="rs" name="resume" rows="6" maxlength="5000">${esc(me.resume)}</textarea>`:me.homeowner?'':`<label for="tr">${L('Primary trade')}</label><select id="tr" name="trade">${opts(CATS,me.trade)}</select>`}<button class="go wide">${L('Save')}</button></form>
-${D.blocks.length?`<h2>${L('Blocked people')}</h2>`+D.blocks.map(b=>`<button class="wide" data-a="unblock" data-v="${b.blocked_id}">${L('Unblock')} ${esc(prof(b.blocked_id).name)}</button>`).join(''):''}<p><a href="privacy.html" target="_blank">${L('Terms and Privacy')}</a></p><button class="wide" data-a="out">${L('Sign out')}</button><button class="wide" data-a="erase">${L(armed==='erase'?'Tap again to delete everything':'Delete my account')}</button>`}
+${pushBox()}${D.blocks.length?`<h2>${L('Blocked people')}</h2>`+D.blocks.map(b=>`<button class="wide" data-a="unblock" data-v="${b.blocked_id}">${L('Unblock')} ${esc(prof(b.blocked_id).name)}</button>`).join(''):''}<p><a href="privacy.html" target="_blank">${L('Terms and Privacy')}</a></p><button class="wide" data-a="out">${L('Sign out')}</button><button class="wide" data-a="erase">${L(armed==='erase'?'Tap again to delete everything':'Delete my account')}</button>`}
 
 function render(){
  // keep typed text and opened sections across redraws
@@ -228,7 +251,7 @@ function render(){
  $('#roles').innerHTML=me?[['w','Find work'],['c','Hire help']].map(([k,l])=>`<button data-a="role" data-v="${k}" aria-pressed="${me.role===k}">${L(l)}</button>`).join(''):'';
  $('#nav').hidden=!tabs.length;
  $('#nav').innerHTML=tabs.map(([k,l])=>`<button data-a="tab" data-v="${k}"${k===tab?' aria-current="page"':''}>${L(l)}</button>`).join('');
- const page=()=>view?person():tab==='msg'?(chat?thread():inbox()):tab==='me'?profile():tab==='post'?post():tab==='workers'?workers()+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`:stillComing()+(me.role==='c'?myJobs():board())+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`;
+ const page=()=>view?person():tab==='msg'?(chat?thread():inbox()):tab==='me'?profile():tab==='post'?post():tab==='workers'?workers()+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`:stillComing()+pushAsk()+(me.role==='c'?myJobs():board())+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`;
  const html=!ready?`<div class="err">${L('Setup is not finished. Add your two values to config.js.')}</div>`:!user?auth():recover?newPw():!me?`<p>${L('Loading')}…</p>`:(me.blocked?`<div class="err">${L('Your account is paused. Contact the app owner.')}</div>`:'')+page();
  $('#main').innerHTML=(err?`<div class="err" role="alert">${esc(L(err))}</div>`:'')+(note?`<div class="card" role="status"><b>${esc(L(note))}</b></div>`:'')+html;
  if(render.key===key){
@@ -247,7 +270,7 @@ document.addEventListener('click',async e=>{
  if(!['cancel','block','erase','decline','backout','complete','approve'].includes(a))armed='';if(a!=='lang')err=note='';
  const confirm=k=>{if(armed!==k){armed=k;render();return false}armed='';busy=true;return true};
  try{
-  if(a==='lang'){lang=v;try{localStorage.setItem('daycrew-lang',v)}catch(x){}render()}
+  if(a==='lang'){lang=v;try{localStorage.setItem('daycrew-lang',v)}catch(x){}render();if(pushSub&&user)saveSub().catch(console.error)}
   else if(a==='mode'){typed=$('#e')?.value||typed;mode=v;render()}
   else if(a==='pw'){showPw=!showPw;const p=$('#p');p.type=showPw?'text':'password';b.textContent=L(showPw?'Hide password':'Show password');b.setAttribute('aria-pressed',showPw)}
   else if(a==='role'){if(v===me.role)return;busy=true;await q(sb.from('profiles').update({role:v}).eq('id',user.id));me.role=v;tab='home';chat=view=null;await load();scrollTo(0,0)}
@@ -265,7 +288,11 @@ document.addEventListener('click',async e=>{
   else if(a==='block'){if(confirm('b'+v)){await q(sb.from('blocks').insert({blocked_id:v}));chat=view=null;await load()}}
   else if(a==='unblock'){busy=true;await q(sb.from('blocks').delete().eq('blocked_id',v));await load()}
   else if(a==='erase'){if(confirm('erase')){await q(sb.rpc('delete_me'));await sb.auth.signOut({scope:'local'})}}
-  else if(a==='out'){await sb.auth.signOut()}
+  else if(a==='out'){busy=true;await pushOff(false);await sb.auth.signOut()}
+  else if(a==='pushon'){busy=true;b.textContent=L('Loading')+'…';await pushOn()}
+  else if(a==='pushoff'){busy=true;await pushOff(true);quiet()}
+  else if(a==='pushno')quiet();
+  else if(a==='pushtest'){busy=true;await q(sb.rpc('push_test'));b.textContent=L('Test sent')}
   else if(a==='request'){
    if(!me.photo||!me.skills.length||!me.resume.trim()){tab='me';chat=view=null;err='Add a photo, at least one skill and a line about your experience before requesting a job.';render();scrollTo(0,0);return}
    busy=true;await q(sb.rpc('request_job',{j:v}));if(shared===v){shared=null;try{localStorage.removeItem('daycrew-job')}catch(x){}}const hirer=job(v).contractor_id;await load();await openChat(hirer)}
@@ -288,6 +315,7 @@ document.addEventListener('change',async e=>{
  const x=e.target;
  if(x.dataset.f){filt[x.dataset.f]=x.value;render()}
  else if(x.hasAttribute('data-home')){try{await q(sb.from('profiles').update({home_jobs:x.checked}).eq('id',user.id));me.home_jobs=x.checked;render()}catch(z){fail(z)}}
+ else if(x.hasAttribute('data-alerts')){try{await q(sb.from('profiles').update({job_alerts:x.checked}).eq('id',user.id));me.job_alerts=x.checked}catch(z){fail(z)}}
  else if(x.hasAttribute('data-photo')&&x.files[0]){err='';
   let photo;try{photo=await shrink(x.files[0])}catch(z){err='Choose a picture file.';return render()}
   try{await q(sb.from('profiles').update({photo}).eq('id',user.id));await load()}catch(z){fail(z)}}
@@ -326,7 +354,7 @@ document.addEventListener('submit',async e=>{
 if(ready){
  sb.auth.onAuthStateChange((ev,s)=>{const u=s?.user||null;if(ev==='PASSWORD_RECOVERY'){recover=true;if(u&&u.id===user?.id)render()}if(ev==='SIGNED_OUT')recover=false;if(u?.id===user?.id&&ev!=='INITIAL_SESSION')return;user=u;me=null;D=empty();chat=view=null;tab='home';err=linkErr;linkErr='';
   if(channel){sb.removeChannel(channel);channel=null}
-  setTimeout(()=>{if(user)channel=sb.channel('msgs').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},()=>load().catch(console.error)).subscribe();load().catch(fail)},0)});
+  setTimeout(()=>{if(user)channel=sb.channel('msgs').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},()=>load().catch(console.error)).subscribe();load().then(syncPush).catch(fail)},0)});
  // backup in case the live connection drops
  setInterval(()=>{if(chat&&!view&&!busy&&document.visibilityState==='visible')loadChat(false).then(c=>{if(c)load()}).catch(()=>{})},8000);
 }
@@ -334,5 +362,6 @@ render();
 // coming back to the app after a while: get fresh jobs
 let left=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')left=Date.now();else if(user&&me&&!busy&&!recover&&Date.now()-left>6e4)load().catch(console.error)});
 addEventListener('hashchange',()=>{readLink();tab='home';chat=view=null;render();load().catch(fail)});
+if(pushOK)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.ask&&e.ports[0])e.ports[0].postMessage(!!chat&&!view&&tab==='msg'&&d.ask==='#chat='+chat);else if(typeof d.go==='string'&&/^#(chat|job)=[0-9a-f-]{36}$/i.test(d.go))location.hash=d.go});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
