@@ -79,8 +79,8 @@ const nice=s=>new Date(s+'T12:00').toLocaleDateString(lang==='es'?'es-US':'en-US
 const t12=s=>{const[h,m]=s.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' AM':' PM')};
 const when=j=>nice(j.first_day)+(j.last_day!==j.first_day?' – '+nice(j.last_day):'')+' · '+t12(j.start_time)+' '+L('to')+' '+t12(j.end_time);
 const opts=(a,sel,all)=>(all?`<option value="">${L(all)}</option>`:'')+a.map(v=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(L(v))}</option>`).join('');
-let shared=null,goTo='';
-function readLink(){try{const c=location.hash.match(/^#chat=([0-9a-f-]{36})$/i);if(c){goTo=c[1];history.replaceState(null,'',location.pathname);return}const m=location.hash.match(/^#job=([0-9a-f-]{36})$/i);if(m){shared=m[1];history.replaceState(null,'',location.pathname);localStorage.setItem('daycrew-job',m[1])}else shared=shared||localStorage.getItem('daycrew-job')}catch(e){}}
+let shared=null,goTo='',goOwn=false,isOwner=false,ownerFor='',own={home:null,person:null,found:null,chats:{}};
+function readLink(){try{if(location.hash==='#owner'){goOwn=true;history.replaceState(null,'',location.pathname);return}const c=location.hash.match(/^#chat=([0-9a-f-]{36})$/i);if(c){goTo=c[1];history.replaceState(null,'',location.pathname);return}const m=location.hash.match(/^#job=([0-9a-f-]{36})$/i);if(m){shared=m[1];history.replaceState(null,'',location.pathname);localStorage.setItem('daycrew-job',m[1])}else shared=shared||localStorage.getItem('daycrew-job')}catch(e){}}
 readLink();
 // password reset links come back with the details after the # sign
 let recover=/[#&]type=recovery(&|$)/.test(location.hash)&&/access_token=/.test(location.hash),linkErr='',note='',typed='';
@@ -112,6 +112,8 @@ async function load(){
  D={...D,jobs,threads,given,blocks,workers,profiles:Object.fromEntries(profs.map(p=>[p.id,p])),stats:Object.fromEntries(stats.map(s=>[s.id,s])),addr:Object.fromEntries(addr.map(a=>[a.job_id,a.addr]))};
  if(chat)await loadChat(false);
  render();
+ if(ownerFor!==user.id){ownerFor=user.id;isOwner=false;own={home:null,person:null,found:null,chats:{}};sb.rpc('is_owner').then(({data})=>{isOwner=data===true;if(goOwn&&isOwner&&!recover)openOwner().catch(fail);else if(tab==='me')render()})}
+ else if(goOwn&&isOwner&&!recover)await openOwner();
  if(goTo&&!recover){const o=goTo;goTo='';if(chatThreads(o).length&&!hidden(o))await openChat(o)}
 }
 const job=id=>D.jobs.find(j=>j.id===id),prof=id=>D.profiles[id]||{name:'—',skills:[],resume:'',photo:''};
@@ -196,6 +198,23 @@ const pushBox=()=>`<h2>${L('Notifications')}</h2><div class="card">${!pushOK?`<p
  :Notification.permission==='denied'?`<p>${L('Notifications are blocked. Turn them on for Day Crew in your phone settings.')}</p>`
  :pushSub?`<p><b>${L('Notifications are on for this phone.')}</b></p>${me.role==='w'&&me.job_alerts!==undefined?`<label class="chk"><input type="checkbox" data-alerts${me.job_alerts?' checked':''}>${L('Tell me about new jobs')}</label>`:''}<button class="wide" data-a="pushtest">${L('Send a test')}</button><button class="wide" data-a="pushoff">${L('Turn off notifications')}</button>`
  :pushWhy()+`<button class="go wide" data-a="pushon">${L('Turn on notifications')}</button>`}</div>`;
+// owner page: only opens for accounts the database lists as owner
+async function openOwner(){goOwn=false;tab='owner';chat=view=null;own.person=null;own.home=await q(sb.rpc('owner_home'));render();scrollTo(0,0)}
+const ownAt=d=>new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const ownBtn=(a,v,label,go,x='')=>`<button type="button" class="wide${go?' go':''}" data-a="${a}" data-v="${v}"${x}>${armed===a+v?'Tap again to confirm':label}</button>`;
+const pauseBtn=(id,paused)=>ownBtn('ownpause',id,paused?'Unpause account':'Pause account',false,` data-on="${paused?'':'1'}"`);
+function ownerPage(){
+ const o=own.home,p=own.person;if(!o)return `<p>${L('Loading')}…</p>`;
+ if(p)return `<button class="wide" data-a="ownback">← Back</button><div class="card" style="margin-top:12px">${pic(p,true)}<h2>${esc(p.name)}</h2><div>${p.role==='w'?'Worker':p.homeowner?'Homeowner':'Contractor'} · joined ${esc(ownAt(p.joined))}</div>${p.paused?'<p><b>This account is paused.</b></p>':''}${p.resume?`<div class="pre">${esc(p.resume)}</div>`:''}${p.owner?'<p>This is an owner account.</p>':pauseBtn(p.id,p.paused)}</div>
+ <h2>Reports about them (${p.reports.length})</h2>${p.reports.map(x=>`<div class="card"><div class="mute">${esc(x.from_name)} · ${ownAt(x.created_at)} · ${x.closed_at?'Handled':'Open'}</div><div class="pre">${esc(x.body)}</div></div>`).join('')||'<p class="mute">None.</p>'}
+ <h2>Their current jobs (${p.jobs.length})</h2>${p.jobs.map(j=>`<div class="card"><b>${esc(j.title)}</b><div>${esc(j.town)} · ${esc(nice(j.first_day))}</div><div class="pre">${esc(j.descr)}</div>${ownBtn('owndeljob',j.id,'Remove this job')}</div>`).join('')||'<p class="mute">None.</p>'}
+ <h2>Reviews they wrote (${p.reviews.length})</h2>${p.reviews.map(x=>`<div class="card"><b>${'★'.repeat(x.stars)}</b> for ${esc(x.to_name)}<div class="pre">${esc(x.body)}</div>${ownBtn('owndelrev',x.id,'Remove this review')}</div>`).join('')||'<p class="mute">None.</p>'}`;
+ const row=(l,n)=>`<div class="row"><span>${l}</span><b>${n}</b></div>`;
+ return `<h2>Reports to handle (${o.reports.length})</h2>${o.reports.map(x=>`<article class="card"><div class="mute">${ownAt(x.created_at)}</div><p><button type="button" class="link" data-a="ownperson" data-v="${x.from_id}">${esc(x.from_name)}</button> reported <button type="button" class="link" data-a="ownperson" data-v="${x.about_id}">${esc(x.about_name)}</button></p><div class="pre">${esc(x.body)}</div><p class="mute">${x.total===1?'First report':x.total+' reports'} about this person${x.paused?' · <b>paused</b>':''}</p>${own.chats[x.id]?`<div class="card">${own.chats[x.id].map(m=>`<div><b>${esc(m.name)}:</b> ${esc(m.body)} <span class="mute">${ownAt(m.created_at)}</span></div>`).join('')||'They have not messaged each other.'}</div>`:`<button type="button" class="wide" data-a="ownchat" data-v="${x.id}">See their chat</button>`}${pauseBtn(x.about_id,x.paused)}<button type="button" class="go wide" data-a="ownclose" data-v="${x.id}">Mark as handled</button></article>`).join('')||'<p>Nothing to handle right now.</p>'}
+ <h2>Find someone</h2><form id="ownfind" class="card"><label for="of">Name (leave empty to see paused accounts)</label><input id="of" name="t" maxlength="80" autocomplete="off"><button class="go wide">Search</button>${own.found?own.found.map(x=>`<button type="button" class="wide" data-a="ownperson" data-v="${x.id}">${esc(x.name)} · ${x.role==='w'?'Worker':x.homeowner?'Homeowner':'Contractor'}${x.blocked?' · paused':''}</button>`).join('')||'<p>Nobody found.</p>':''}</form>
+ <h2>Your numbers</h2><div class="card"><h3>People</h3>${row('Total accounts',o.people)}${row('Workers',o.workers)}${row('Contractors',o.contractors)}${row('Homeowners',o.homeowners)}${row('Joined in the last 7 days',o.new_people)}${row('Active in the last 7 days',o.active)}${row('Notifications turned on',o.alerts)}${row('Paused',o.paused)}</div>
+ <div class="card"><h3>Jobs</h3>${row('Open right now',o.open_jobs)}${row('Posted in the last 7 days',o.new_jobs)}${row('Posted in total',o.jobs)}${row('Completed',o.done_jobs)}${row('Workers approved',o.approved)}${row('Messages in the last 7 days',o.messages)}</div>
+ ${o.towns.length?`<div class="card"><h3>Top towns</h3>${o.towns.map(t=>row(esc(t.town),t.n)).join('')}</div>`:''}<button class="wide" data-a="owner">Refresh</button>`}
 function myJobs(){const list=D.jobs.filter(j=>j.contractor_id===user.id);
  return `<h2>${L('My jobs')}</h2>`+(me.homeowner?`<p class="mute">${L('Homeowners and workers are not background checked. Meet with care.')}</p>`:'')+(list.map(j=>{const ts=D.threads.filter(t=>t.job_id===j.id&&!hidden(t.worker_id)&&['invited','requested','approved'].includes(t.state));
   return card(j,crewList(j)+(ts.map(t=>`<button class="wide ${t.state==='requested'&&j.status==='open'?'go':''}" data-a="chat" data-v="${t.worker_id}">${L('Chat with')} ${esc(prof(t.worker_id).name)}${t.state==='approved'?' '+L('(approved)'):t.state==='invited'?' ('+L('Invited')+')':''}</button>`).join('')||`<p class="mute">${L('No requests yet.')}</p>`)+(j.status!=='done'?`<button class="wide" data-a="share" data-v="${j.id}">${L('Send to a friend')}</button>`:'')+(j.status==='open'?`<button class="wide" data-a="cancel" data-v="${j.id}">${L(armed===j.id?'Tap again to cancel':'Cancel this job')}</button>`:''))}).join('')||`<p>${L('No jobs posted yet. Tap Post to add one.')}</p>`)}
@@ -237,7 +256,7 @@ function person(){const p=D.mine;if(!p)return `<button class="wide" data-a="clos
  return `<button class="wide" data-a="close">${L('← Back')}</button><div class="card" style="margin-top:12px">${pic(p,true)}<h2>${esc(p.name)}</h2><div class="pay">${rating(p.id)}</div><div>${badges(p)}</div><div>${p.skills.map(s=>'✔ '+esc(L(s))).join('<br>')}</div>${p.resume?`<h3 style="margin-top:12px">${L('Experience')}</h3><div class="pre">${esc(p.resume)}</div>`:''}</div>${self?'':rateBox(p.id)}<h2>${L('Reviews')}</h2>${reviewList(p)}${self?'':report(p.id,'p')}`}
 function profile(){const w=me.role==='w';return `<h2>${L(w?'Worker profile':'Contractor profile')}</h2><div class="card">${pic(me,true)}<label for="ph">${L('Profile photo')}</label><input id="ph" type="file" accept="image/*" data-photo aria-label="${L('Take or choose a photo')}"></div>
 <form id="prof" class="card"><button type="button" class="link" data-a="person" data-v="${user.id}">${rating(user.id)} · ${L('Reviews')}</button><div>${D.stats[user.id]?.done||0} ${L('jobs completed')}</div><label for="nm">${L('Name or business name')}</label><input id="nm" name="name" required maxlength="80" value="${esc(me.name)}">${demo(me.age,me.gender)}${w?`<label>${L('Skills')}</label>${SKILLS.map(s=>`<label class="chk"><input type="checkbox" name="skill" value="${esc(s)}"${me.skills.includes(s)?' checked':''}>${esc(L(s))}</label>`).join('')}<label for="rs">${L('Resume and work experience')}</label><textarea id="rs" name="resume" rows="6" maxlength="5000">${esc(me.resume)}</textarea>`:me.homeowner?'':`<label for="tr">${L('Primary trade')}</label><select id="tr" name="trade">${opts(CATS,me.trade)}</select>`}<button class="go wide">${L('Save')}</button></form>
-${pushBox()}${D.blocks.length?`<h2>${L('Blocked people')}</h2>`+D.blocks.map(b=>`<button class="wide" data-a="unblock" data-v="${b.blocked_id}">${L('Unblock')} ${esc(prof(b.blocked_id).name)}</button>`).join(''):''}<p><a href="privacy.html" target="_blank">${L('Terms and Privacy')}</a></p><button class="wide" data-a="out">${L('Sign out')}</button><button class="wide" data-a="erase">${L(armed==='erase'?'Tap again to delete everything':'Delete my account')}</button>`}
+${isOwner?`<button class="go wide" data-a="owner">Owner page</button>`:''}${pushBox()}${D.blocks.length?`<h2>${L('Blocked people')}</h2>`+D.blocks.map(b=>`<button class="wide" data-a="unblock" data-v="${b.blocked_id}">${L('Unblock')} ${esc(prof(b.blocked_id).name)}</button>`).join(''):''}<p><a href="privacy.html" target="_blank">${L('Terms and Privacy')}</a></p><button class="wide" data-a="out">${L('Sign out')}</button><button class="wide" data-a="erase">${L(armed==='erase'?'Tap again to delete everything':'Delete my account')}</button>`}
 
 function render(){
  // keep typed text and opened sections across redraws
@@ -251,7 +270,7 @@ function render(){
  $('#roles').innerHTML=me?[['w','Find work'],['c','Hire help']].map(([k,l])=>`<button data-a="role" data-v="${k}" aria-pressed="${me.role===k}">${L(l)}</button>`).join(''):'';
  $('#nav').hidden=!tabs.length;
  $('#nav').innerHTML=tabs.map(([k,l])=>`<button data-a="tab" data-v="${k}"${k===tab?' aria-current="page"':''}>${L(l)}</button>`).join('');
- const page=()=>view?person():tab==='msg'?(chat?thread():inbox()):tab==='me'?profile():tab==='post'?post():tab==='workers'?workers()+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`:stillComing()+pushAsk()+(me.role==='c'?myJobs():board())+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`;
+ const page=()=>view?person():tab==='msg'?(chat?thread():inbox()):tab==='me'?profile():tab==='owner'?ownerPage():tab==='post'?post():tab==='workers'?workers()+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`:stillComing()+pushAsk()+(me.role==='c'?myJobs():board())+`<button class="wide" data-a="refresh">${L('Refresh')}</button>`;
  const html=!ready?`<div class="err">${L('Setup is not finished. Add your two values to config.js.')}</div>`:!user?auth():recover?newPw():!me?`<p>${L('Loading')}…</p>`:(me.blocked?`<div class="err">${L('Your account is paused. Contact the app owner.')}</div>`:'')+page();
  $('#main').innerHTML=(err?`<div class="err" role="alert">${esc(L(err))}</div>`:'')+(note?`<div class="card" role="status"><b>${esc(L(note))}</b></div>`:'')+html;
  if(render.key===key){
@@ -267,7 +286,7 @@ async function share(id){
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||busy)return;const a=b.dataset.a,v=b.dataset.v;
- if(!['cancel','block','erase','decline','backout','complete','approve'].includes(a))armed='';if(a!=='lang')err=note='';
+ if(!['cancel','block','erase','decline','backout','complete','approve','ownpause','owndeljob','owndelrev'].includes(a))armed='';if(a!=='lang')err=note='';
  const confirm=k=>{if(armed!==k){armed=k;render();return false}armed='';busy=true;return true};
  try{
   if(a==='lang'){lang=v;try{localStorage.setItem('daycrew-lang',v)}catch(x){}render();if(pushSub&&user)saveSub().catch(console.error)}
@@ -297,6 +316,12 @@ document.addEventListener('click',async e=>{
    if(!me.photo||!me.skills.length||!me.resume.trim()){tab='me';chat=view=null;err='Add a photo, at least one skill and a line about your experience before requesting a job.';render();scrollTo(0,0);return}
    busy=true;await q(sb.rpc('request_job',{j:v}));if(shared===v){shared=null;try{localStorage.removeItem('daycrew-job')}catch(x){}}const hirer=job(v).contractor_id;await load();await openChat(hirer)}
   else if(a==='coming'){busy=true;await q(sb.rpc('confirm_coming',{t:v}));await load()}
+  else if(a==='owner'){busy=true;await openOwner()}
+  else if(a==='ownback'){busy=true;await openOwner()}
+  else if(a==='ownperson'){busy=true;own.person=await q(sb.rpc('owner_person',{u:v}));render();scrollTo(0,0)}
+  else if(a==='ownchat'){busy=true;own.chats[v]=await q(sb.rpc('owner_chat',{r:+v}));render()}
+  else if(a==='ownclose'){busy=true;await q(sb.rpc('owner_close',{r:+v}));own.home=await q(sb.rpc('owner_home'));render()}
+  else if(['ownpause','owndeljob','owndelrev'].includes(a)){const on=b.dataset.on==='1';if(confirm(a+v)){await q(a==='ownpause'?sb.rpc('owner_pause',{u:v,pause:on}):a==='owndeljob'?sb.rpc('owner_remove_job',{j:v}):sb.rpc('owner_remove_review',{r:+v}));if(own.person)own.person=await q(sb.rpc('owner_person',{u:own.person.id}));own.home=await q(sb.rpc('owner_home'));render()}}
   else if(a==='approve'){busy=true;await q(sb.rpc('approve_worker',{t:v}));await load()}
   else if(a==='complete'){if(confirm(a+v)){await q(sb.rpc('complete_job',{t:v}));await load()}}
   else if(a==='decline'){if(confirm(a+v)){await q(sb.rpc('decline_worker',{t:v}));await load()}}
@@ -337,6 +362,7 @@ document.addEventListener('submit',async e=>{
    if((new Date(last)-new Date(f.first_day))/864e5>=14)return stop('Short-term jobs can run up to 14 days.');
    if(!(+f.crew>=1&&+f.crew<=20))return stop('Workers needed must be 1 to 20.');
    await q(sb.rpc('post_job',{...f,crew:+f.crew,last_day:last}));form.reset();tab='home';await load();scrollTo(0,0)}
+  else if(form.id==='ownfind'){own.found=await q(sb.rpc('owner_find',{t:f.t}));render()}
   else if(form.id==='send'){const body=f.body.trim();if(!body)return;const t=chatThreads(chat).at(0);await q(sb.from('messages').insert({thread_id:t.id,sender_id:user.id,body}));$('#box').value='';await loadChat();scrollTo(0,document.body.scrollHeight)}
   else if(form.id==='rate'){const to=form.dataset.v,old=D.given.find(x=>x.to_id===to),n=stars??old?.stars;
    if(!n)return stop('Tap a star to choose 1 to 5.');
@@ -362,6 +388,6 @@ render();
 // coming back to the app after a while: get fresh jobs
 let left=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')left=Date.now();else if(user&&me&&!busy&&!recover&&Date.now()-left>6e4)load().catch(console.error)});
 addEventListener('hashchange',()=>{readLink();tab='home';chat=view=null;render();load().catch(fail)});
-if(pushOK)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.ask&&e.ports[0])e.ports[0].postMessage(!!chat&&!view&&tab==='msg'&&d.ask==='#chat='+chat);else if(typeof d.go==='string'&&/^#(chat|job)=[0-9a-f-]{36}$/i.test(d.go))location.hash=d.go});
+if(pushOK)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.ask&&e.ports[0])e.ports[0].postMessage(!!chat&&!view&&tab==='msg'&&d.ask==='#chat='+chat);else if(typeof d.go==='string'&&/^#((chat|job)=[0-9a-f-]{36}|owner)$/i.test(d.go))location.hash=d.go});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
