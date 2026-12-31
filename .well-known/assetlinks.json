@@ -1,1 +1,17 @@
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"io.github.lukegentile2020.daycrew","sha256_cert_fingerprints":["62:59:94:C3:A7:96:A5:AC:23:4B:60:4E:70:5F:62:EE:9E:FA:4A:FA:4C:CF:B0:C8:D2:D7:C7:40:D5:20:EF:74"]}}]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.lukegentile2020.daycrew",
+      "sha256_cert_fingerprints": [
+        "62:59:94:C3:A7:96:A5:AC:23:4B:60:4E:70:5F:62:EE:9E:FA:4A:FA:4C:CF:B0:C8:D2:D7:C7:40:D5:20:EF:74",
+        "2E:2C:2D:E2:D4:58:E3:89:0E:B0:47:A6:77:8D:DE:90:8F:AE:D0:21:01:41:00:BB:45:29:46:E3:ED:F2:46:7F",
+        "A0:E4:FA:81:0E:8B:E3:E9:59:84:9F:54:A0:D9:64:96:E8:A1:FB:6D:C1:43:3E:54:37:70:5D:1B:4B:85:91:96",
+        "7E:7F:8D:CC:ED:05:34:FC:E0:A9:AE:AF:7E:92:62:39:06:65:08:30:E3:4E:B7:D6:DB:13:E9:AA:7A:3C:71:96"
+      ]
+    }
+  }
+]
